@@ -605,10 +605,11 @@
                         <input type="number" step="0.01" min="0.01" max="10000000" inputmode="decimal" id="medAmount" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medDate">Rechnungsdatum</label>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medDate">Datum der Abrechnung</label>
                         <input type="date" id="medDate" required oninput="updateMedDeadlineHint()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
+                <p class="text-[10px] text-slate-500 -mt-1">Bei Franchise/Selbstbehalt: Datum der <strong>Abrechnung deiner Krankenkasse</strong>. Bei Rechnungen, die du direkt einreichst (z.B. Zahnarzt): Rechnungsdatum.</p>
                 <p id="medDeadlineHint" class="hidden text-[11px] text-amber-300 -mt-1"></p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -926,7 +927,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.17';
+    const APP_VERSION = '3.18';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1537,6 +1538,25 @@
             ? `<i class="fa-solid fa-hourglass-end mr-1"></i>Achtung: Die 15-Monats-Frist ist am ${formatDate(deadline)} abgelaufen.`
             : `<i class="fa-solid fa-hourglass-half mr-1"></i>Bei der EL-Stelle einreichen bis: <strong>${formatDate(deadline)}</strong> (noch ${left} Tage)`;
         el.classList.remove('hidden');
+    }
+
+    // Offene EL-Belege mit abgelaufener 15-Monats-Frist automatisch entfernen.
+    // Eine dazugehörige Zahlung (selbst bezahlt) bleibt als normale Ausgabe erhalten.
+    function purgeExpiredBills() {
+        if (!isELStatus(state.profile.status)) return 0;
+        const expired = state.medicalBills.filter(m => { const d = getDeadlineInfo(m); return d && d.left < 0; });
+        if (!expired.length) return 0;
+        const ids = new Set(expired.map(m => m.id));
+        state.transactions.forEach(t => {
+            if (t.source === 'medical-payment' && ids.has(t.refId)) { t.source = 'manual'; t.refId = null; }
+        });
+        state.medicalBills = state.medicalBills.filter(m => !ids.has(m.id));
+        return expired.length;
+    }
+    function purgeAndNotify() {
+        const n = purgeExpiredBills();
+        if (n) setTimeout(() => showToast(`${n} Beleg${n > 1 ? 'e' : ''} mit abgelaufener Frist (15 Monate) ${n > 1 ? 'wurden' : 'wurde'} entfernt.`, 'info'), 800);
+        return n;
     }
 
     function getDeadlineInfo(bill) {
@@ -2712,7 +2732,7 @@
         if (cryptoKey && hiddenSince && Date.now() - hiddenSince > AUTO_LOCK_MS) { hiddenSince = null; lockApp(); return; }
         hiddenSince = null;
         // App stayed open over a month/day change -> book due fixed items
-        if (state && processRecurring() > 0) saveState();
+        if (state && (processRecurring() + purgeAndNotify()) > 0) saveState();
         else if (state) renderApp();
     });
 
@@ -2862,6 +2882,7 @@
     function startApp() {
         if (prefs && prefs.legalAccepted !== LEGAL_VERSION && document.getElementById('legalModal').classList.contains('hidden')) openLegal(true);
         processRecurring();
+        purgeAndNotify();
         persist();
         selectedMonth = monthKey(todayStr());
         renderApp();
