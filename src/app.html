@@ -50,6 +50,7 @@
         body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
             background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23fff'%3E%3Ccircle cx='100' cy='100' r='90' stroke-width='3'/%3E%3Ccircle cx='100' cy='100' r='70' stroke-width='1.5' stroke-dasharray='2 6'/%3E%3Cpath d='M100 15 L108 100 L100 185 L92 100 Z' stroke-width='2'/%3E%3Cpath d='M15 100 L100 92 L185 100 L100 108 Z' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat 50% 60% / min(120vw, 900px); }
         main { position: relative; z-index: 1; }
+        .nav-label { overflow-wrap: anywhere; hyphens: manual; }
         /* Splash: logo opens up, then the app fades in */
         @keyframes splashIn {
             0%   { opacity: 0; transform: scale(0.55) rotate(-12deg); filter: blur(6px); }
@@ -94,7 +95,7 @@
             </div>
             <div id="bioUnlockWrap" class="hidden space-y-3">
                 <button type="button" id="bioUnlockBtn" onclick="unlockWithBiometric()" class="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-fingerprint text-xl"></i> Mit Fingerabdruck entsperren
+                    <i class="fa-solid fa-fingerprint text-xl"></i> <span id="bioUnlockLabel">Mit Fingerabdruck entsperren</span>
                 </button>
                 <div class="text-[11px] text-slate-500">oder mit PIN:</div>
             </div>
@@ -143,7 +144,7 @@
         <!-- DESKTOP NAVIGATION TABS -->
         <div class="hidden md:flex space-x-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-5">
             <button onclick="switchTab('dashboard')" id="dtab-dashboard" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> Übersicht</button>
-            <button onclick="switchTab('transactions')" id="dtab-transactions" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-list-check"></i> Buchungen</button>
+            <button onclick="switchTab('transactions')" id="dtab-transactions" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-list-check"></i> Ein-/Ausgaben</button>
             <button onclick="switchTab('recurring')" id="dtab-recurring" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> Fixkosten</button>
             <button onclick="switchTab('medical')" id="dtab-medical" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-notes-medical"></i> Rückvergütung</button>
             <button onclick="switchTab('analytics')" id="dtab-analytics" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-pie"></i> Statistik</button>
@@ -478,12 +479,12 @@
     <!-- MOBILE BOTTOM NAVIGATION -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-50 px-1 pt-2 pb-safe">
         <div id="mobileNavGrid" class="grid grid-cols-6 gap-0.5 text-center">
-            <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="text-[9px] font-medium">Home</span></button>
-            <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="text-[9px] font-medium">Buchungen</span></button>
-            <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixkosten</span></button>
-            <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="text-[9px] font-medium leading-tight">Rückvergütung</span></button>
-            <button onclick="switchTab('analytics')" id="mtab-analytics" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span class="text-[9px] font-medium">Statistik</span></button>
-            <button onclick="switchTab('settings')" id="mtab-settings" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="text-[9px] font-medium">Ratgeber</span></button>
+            <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Home</span></button>
+            <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Ein-/<wbr>Ausgaben</span></button>
+            <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Fixkosten</span></button>
+            <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Rück&shy;vergütung</span></button>
+            <button onclick="switchTab('analytics')" id="mtab-analytics" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Statistik</span></button>
+            <button onclick="switchTab('settings')" id="mtab-settings" class="mobile-nav-btn min-w-0 flex flex-col items-center justify-start py-1 px-0.5"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="nav-label block w-full text-[9px] leading-[1.15] font-medium">Ratgeber</span></button>
         </div>
     </nav>
 
@@ -920,7 +921,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.12';
+    const APP_VERSION = '3.13';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1283,6 +1284,16 @@
     // ---- Fingerprint / face (WebAuthn passkey with PRF extension) ----
     function b64url(buf) { return b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function unb64url(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
+    // Name der Entsperr-Methode passend zum Gerät (die Technik ist überall dieselbe)
+    function bioName() {
+        const ua = navigator.userAgent || '';
+        const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+        if (/iPhone|iPad|iPod/.test(ua) || iPadOS) return 'Face ID / Touch ID';
+        if (/Macintosh/.test(ua)) return 'Touch ID';
+        if (/Windows/.test(ua)) return 'Windows Hello';
+        return 'Fingerabdruck';
+    }
+    function bioWith() { const n = bioName(); return n === 'Fingerabdruck' ? 'deinem Fingerabdruck' : n; }
     const BIO_SUPPORTED_CONTEXT = !!(window.PublicKeyCredential && navigator.credentials && (location.protocol === 'https:' || location.hostname === 'localhost'));
 
     async function bioKekFromPrf(prfOutput) {
@@ -1306,7 +1317,7 @@
     function bioErrorText(ex) {
         if (ex && ex.name === 'NotAllowedError') return 'Abgebrochen oder nicht erkannt.';
         if (ex && ex.name === 'SecurityError') return 'Auf dieser Adresse nicht möglich.';
-        return 'Der Fingerabdruck hat nicht funktioniert.';
+        return `${bioName()} hat nicht funktioniert.`;
     }
 
     function persist() {
@@ -1490,7 +1501,7 @@
         ];
         if (hasMedicalRefunds(st)) slides.push(['fa-notes-medical', 'Krankheitskosten zurückholen', `Unter <strong>«Rückvergütung»</strong> sammelst du Arzt-, Zahnarzt- und Apothekenrechnungen, die du bei ${where} einreichst. Tippe auf den Status, um ihn weiterzuschalten: <strong>Offen → Eingereicht → ${st === 'sozialhilfe' ? 'Rückerstattet' : 'Vergütet'}</strong>. Dann kommt das Geld automatisch auf dein Konto in der App.`]);
         slides.push(['fa-triangle-exclamation', 'Meldepflichten im Blick', 'Oben auf der Startseite zeigt dir die App in Farbe, wie es um dein Vermögen steht – grün, gelb oder rot. Im <strong>«Ratgeber»</strong> steht, was du wann melden musst. Im Zweifel: lieber einmal zu viel melden.']);
-        slides.push(['fa-shield-halved', 'Sicher &amp; geschützt', 'Unter <strong>Einstellungen</strong> (Zahnrad oben) kannst du eine <strong>PIN</strong> oder deinen <strong>Fingerabdruck</strong> einrichten und eine <strong>Sicherung</strong> machen – damit nichts verloren geht, wenn das Handy kaputt geht. Dort kannst du auch die Schrift grösser stellen.']);
+        slides.push(['fa-shield-halved', 'Sicher &amp; geschützt', 'Unter <strong>Einstellungen</strong> (Zahnrad oben) kannst du eine <strong>PIN</strong> oder <strong>${bioWith()}</strong> einrichten und eine <strong>Sicherung</strong> machen – damit nichts verloren geht, wenn das Handy kaputt geht. Dort kannst du auch die Schrift grösser stellen.']);
         return slides;
     }
     function openTour() { tourIdx = 0; renderTour(); openModal('tourModal'); }
@@ -1711,6 +1722,12 @@
         saveState();
     }
 
+    let heroOpen = null;        // null = Standard (nur rote Meldung offen), true/false = vom Nutzer gewählt
+    let heroDismissed = false;  // «Schliessen» gilt bis zum nächsten App-Start
+    function toggleHero() { heroOpen = !heroIsOpen; renderHeroAlert(); }
+    function dismissHero(ev) { if (ev) ev.stopPropagation(); heroDismissed = true; renderHeroAlert(); }
+    let heroIsOpen = false;
+
     function renderHeroAlert() {
         const container = document.getElementById('heroAlertBox');
         const p = state.profile;
@@ -1769,15 +1786,23 @@
             container.classList.add('hidden');
             return;
         }
-        container.className = `mb-4 rounded-2xl p-4 md:p-5 border shadow-xl relative overflow-hidden ${bg}${activeTab === 'dashboard' ? '' : ' hidden'}`;
+        const danger = bg.includes('rose');
+        heroIsOpen = heroOpen === null ? danger : heroOpen;
+        const show = activeTab === 'dashboard' && !heroDismissed;
+        container.className = `mb-4 rounded-2xl border shadow-xl relative overflow-hidden ${bg}${show ? '' : ' hidden'}`;
+        icon = icon.replace('text-2xl', 'text-xl');
         container.innerHTML = `
-            <div class="flex items-start space-x-3.5">
-                <div class="mt-0.5 shrink-0">${icon}</div>
-                <div class="space-y-1">
-                    <h2 class="font-bold text-sm md:text-base text-white tracking-tight">${title}</h2>
-                    <p class="text-xs text-slate-300 leading-relaxed">${message}</p>
-                </div>
-            </div>`;
+            <div class="flex items-start gap-2 p-3.5 md:p-4">
+                <button type="button" onclick="toggleHero()" aria-expanded="${heroIsOpen}" class="flex-1 min-w-0 flex items-start gap-3 text-left">
+                    <span class="mt-0.5 shrink-0">${icon}</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-bold text-sm md:text-base text-white tracking-tight">${title}</span>
+                        <span class="block text-[11px] text-slate-300 mt-0.5">${heroIsOpen ? 'Weniger anzeigen' : 'Mehr anzeigen'} <i class="fa-solid ${heroIsOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] ml-0.5"></i></span>
+                    </span>
+                </button>
+                <button type="button" onclick="dismissHero(event)" title="Schliessen (erscheint beim nächsten Start wieder)" class="shrink-0 -mr-1 -mt-1 p-1.5 text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            ${heroIsOpen ? `<p class="text-xs text-slate-300 leading-relaxed px-3.5 md:px-4 pb-3.5 md:pb-4 -mt-1 pl-[3.1rem] md:pl-[3.4rem]">${message}</p>` : ''}`;
     }
 
     function renderNotices() {
@@ -2056,13 +2081,13 @@
             const btn = 'bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700';
             let bioHtml;
             if (secureMeta && secureMeta.bio) {
-                bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit Fingerabdruck ist aktiv.</span>
-                    <button onclick="removeBiometric()" class="${btn}">Fingerabdruck entfernen</button>`;
+                bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit ${bioName()} ist aktiv.</span>
+                    <button onclick="removeBiometric()" class="${btn}">${bioName()} entfernen</button>`;
             } else if (bioPlatformAvailable) {
-                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren mit deinem Fingerabdruck – statt jedes Mal die PIN einzugeben.</span>
-                    <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck einrichten</button>`;
+                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren mit ${bioWith()} – statt jedes Mal die PIN einzugeben.</span>
+                    <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">${bioName()} einrichten</button>`;
             } else {
-                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit Fingerabdruck ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
+                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit ${bioName()} ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
             }
             box.innerHTML = `
                 <span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock"></i> PIN aktiv – Daten sind verschlüsselt. Die App sperrt sich nach 5 Minuten im Hintergrund.</span>
@@ -2074,7 +2099,7 @@
             box.innerHTML = `
                 <span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock-open"></i> Keine PIN – wer dein Gerät hat, kann deine Zahlen sehen.</span>
                 <button onclick="openPinModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">PIN einrichten</button>
-                ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich den Fingerabdruck einrichten.</span>' : ''}`;
+                ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich ' + bioName() + ' einrichten.</span>' : ''}`;
         }
         const lb = state.meta.lastBackup;
         document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherung: ${formatDate(lb)}` : 'Noch keine Sicherung erstellt.';
@@ -2517,8 +2542,8 @@
             showToast(changing ? 'PIN geändert.' : 'PIN gespeichert. Deine Daten sind jetzt verschlüsselt.', 'success');
             if (!changing && bioPlatformAvailable && BIO_SUPPORTED_CONTEXT && !(secureMeta && secureMeta.bio)) {
                 setTimeout(async () => {
-                    const yes = await showConfirm('Auch mit Fingerabdruck entsperren?',
-                        'Möchtest du die App zusätzlich mit deinem Fingerabdruck entsperren? Die PIN funktioniert trotzdem weiterhin. Du kannst das auch später unter «Einstellungen» machen.',
+                    const yes = await showConfirm(`Auch mit ${bioName()} entsperren?`,
+                        `Möchtest du die App zusätzlich mit ${bioWith()} entsperren? Die PIN funktioniert trotzdem weiterhin. Du kannst das auch später unter «Einstellungen» machen.`,
                         'Ja, einrichten', false, 'Später');
                     if (yes) setupBiometric();
                 }, 600);
@@ -2532,7 +2557,7 @@
     }
 
     async function removePin() {
-        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert. Der Fingerabdruck wird ebenfalls ausgeschaltet.', 'PIN entfernen', true);
+        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert. ' + bioName() + ' wird ebenfalls ausgeschaltet.', 'PIN entfernen', true);
         if (!ok) return;
         cryptoKey = null; secureMeta = null;
         lsRemove(STORAGE_SECURE);
@@ -2558,7 +2583,7 @@
             } });
             const ext = cred.getClientExtensionResults();
             if (!ext || !ext.prf || ext.prf.enabled === false) {
-                showToast('Dein Gerät bzw. Browser unterstützt die sichere Verschlüsselung mit Fingerabdruck leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
+                showToast('Dein Gerät bzw. Browser unterstützt die sichere Verschlüsselung mit ' + bioName() + ' leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
                 return;
             }
             const credId = new Uint8Array(cred.rawId);
@@ -2569,30 +2594,30 @@
                 out = await bioGetPrf(credId, prfSalt);
             }
             if (!out) {
-                showToast('Dein Gerät unterstützt die sichere Verschlüsselung mit Fingerabdruck leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
+                showToast('Dein Gerät unterstützt die sichere Verschlüsselung mit ' + bioName() + ' leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
                 return;
             }
             const kek = await bioKekFromPrf(out);
             secureMeta.bio = { credId: b64url(credId), prfSalt: b64(prfSalt), ...(await wrapDataKey(cryptoKey, kek)) };
             await persist();
             renderApp();
-            showToast('Fingerabdruck ist eingerichtet. Die PIN funktioniert weiterhin.', 'success');
+            showToast(bioName() + ' ist eingerichtet. Die PIN funktioniert weiterhin.', 'success');
         } catch (ex) {
             console.error(ex);
             showToast(bioErrorText(ex), 'warn');
         } finally {
             const b = document.getElementById('bioSetupBtn');
-            if (b) { b.disabled = false; b.textContent = 'Fingerabdruck einrichten'; }
+            if (b) { b.disabled = false; b.textContent = bioName() + ' einrichten'; }
         }
     }
 
     async function removeBiometric() {
-        const ok = await showConfirm('Fingerabdruck entfernen?', 'Danach entsperrst du die App nur noch mit der PIN. (Der gespeicherte «Passkey» bleibt in den Einstellungen deines Geräts und kann dort gelöscht werden.)', 'Entfernen', true);
+        const ok = await showConfirm(bioName() + ' entfernen?', 'Danach entsperrst du die App nur noch mit der PIN. (Der gespeicherte «Passkey» bleibt in den Einstellungen deines Geräts und kann dort gelöscht werden.)', 'Entfernen', true);
         if (!ok) return;
         secureMeta.bio = null;
         await persist();
         renderApp();
-        showToast('Fingerabdruck entfernt.');
+        showToast(bioName() + ' entfernt.');
     }
 
     async function unlockWithBiometric() {
@@ -2643,6 +2668,7 @@
         try { payload = JSON.parse(lsGet(STORAGE_SECURE)); } catch (ex) {}
         const hasBio = !!(payload && payload.v === 2 && payload.bio && BIO_SUPPORTED_CONTEXT);
         document.getElementById('bioUnlockWrap').classList.toggle('hidden', !hasBio);
+        document.getElementById('bioUnlockLabel').textContent = `Mit ${bioName()} entsperren`;
         // with fingerprint available, don't pop up the keyboard
         if (!hasBio) setTimeout(() => input.focus(), 50);
     }
