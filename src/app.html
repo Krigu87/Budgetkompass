@@ -63,6 +63,12 @@
                 <h1 class="font-bold text-lg text-white">Budgetkompass Schweiz</h1>
                 <p class="text-xs text-slate-400 mt-1">Deine Daten sind mit einer PIN verschlüsselt.</p>
             </div>
+            <div id="bioUnlockWrap" class="hidden space-y-3">
+                <button type="button" id="bioUnlockBtn" onclick="unlockWithBiometric()" class="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-fingerprint text-xl"></i> Mit Fingerabdruck / Gesicht entsperren
+                </button>
+                <div class="text-[11px] text-slate-500">oder mit PIN:</div>
+            </div>
             <form onsubmit="unlockApp(event)" class="space-y-3">
                 <input type="password" id="lockPinInput" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN eingeben" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-center text-lg tracking-[0.4em] text-white focus:outline-none focus:border-indigo-500">
                 <div id="lockError" class="text-xs text-rose-400 min-h-[1rem]"></div>
@@ -727,7 +733,7 @@
     // =====================================================================
     // CONSTANTS
     // =====================================================================
-    const APP_VERSION = '3.2';
+    const APP_VERSION = '3.3';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -785,8 +791,9 @@
     // RUNTIME STATE
     // =====================================================================
     let state = null;
-    let cryptoKey = null;      // AES key while unlocked (only when PIN is active)
-    let secureMeta = null;     // { salt } when PIN is active
+    let cryptoKey = null;      // data key (AES-GCM) while unlocked – only when PIN is active
+    let secureMeta = null;     // { pin: {salt, iv, wrapped}, bio: {credId, prfSalt, iv, wrapped} | null }
+    let bioPlatformAvailable = false;
     let activeFilter = 'all';
     let activeTab = 'dashboard';
     let selectedMonth = monthKey(todayStr());
@@ -1039,15 +1046,78 @@
             base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
         );
     }
+    // Storage format v2:
+    //   A random data key encrypts the data. The data key itself is stored twice, "wrapped":
+    //   once with a key derived from the PIN (PBKDF2) and optionally once with a key that only
+    //   the device's fingerprint / face unlock can produce (WebAuthn passkey + PRF extension).
+    //   Format v1 (data encrypted directly with the PIN key) is still readable and gets migrated.
+    function newDataKey() {
+        return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    }
+    async function wrapDataKey(dataKey, kek) {
+        const raw = await crypto.subtle.exportKey('raw', dataKey);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const wrapped = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, raw);
+        return { iv: b64(iv), wrapped: b64(wrapped) };
+    }
+    async function unwrapDataKey(kek, box) {
+        const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, kek, unb64(box.wrapped));
+        return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+    }
+    async function pinWrap(dataKey, pin) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const kek = await deriveKey(pin, salt);
+        return { salt: b64(salt), ...(await wrapDataKey(dataKey, kek)) };
+    }
     async function encryptState(obj) {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, new TextEncoder().encode(JSON.stringify(obj)));
-        return JSON.stringify({ v: 1, salt: secureMeta.salt, iv: b64(iv), data: b64(data) });
+        return JSON.stringify({ v: 2, pin: secureMeta.pin, bio: secureMeta.bio || null, iv: b64(iv), data: b64(data) });
     }
-    async function decryptWithPin(pin, payload) {
-        const key = await deriveKey(pin, unb64(payload.salt));
-        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(payload.iv) }, key, unb64(payload.data));
-        return { key, obj: JSON.parse(new TextDecoder().decode(plain)) };
+    async function decryptData(dataKey, payload) {
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(payload.iv) }, dataKey, unb64(payload.data));
+        return JSON.parse(new TextDecoder().decode(plain));
+    }
+    // Returns { dataKey, obj, meta } or throws on a wrong PIN
+    async function openWithPin(pin, payload) {
+        if (payload.v === 2) {
+            const dataKey = await unwrapDataKey(await deriveKey(pin, unb64(payload.pin.salt)), payload.pin);
+            return { dataKey, obj: await decryptData(dataKey, payload), meta: { pin: payload.pin, bio: payload.bio || null } };
+        }
+        // v1 -> migrate to v2
+        const oldKey = await deriveKey(pin, unb64(payload.salt));
+        const obj = await decryptData(oldKey, payload);
+        const dataKey = await newDataKey();
+        return { dataKey, obj, meta: { pin: await pinWrap(dataKey, pin), bio: null }, migrated: true };
+    }
+
+    // ---- Fingerprint / face (WebAuthn passkey with PRF extension) ----
+    function b64url(buf) { return b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function unb64url(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
+    const BIO_SUPPORTED_CONTEXT = !!(window.PublicKeyCredential && navigator.credentials && (location.protocol === 'https:' || location.hostname === 'localhost'));
+
+    async function bioKekFromPrf(prfOutput) {
+        const base = await crypto.subtle.importKey('raw', prfOutput, 'HKDF', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+            { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('budgetkompass-bio-v1') },
+            base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+    async function bioGetPrf(credIdBytes, prfSalt) {
+        const assertion = await navigator.credentials.get({ publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rpId: location.hostname,
+            allowCredentials: [{ type: 'public-key', id: credIdBytes }],
+            userVerification: 'required',
+            timeout: 60000,
+            extensions: { prf: { eval: { first: prfSalt } } }
+        } });
+        const r = assertion.getClientExtensionResults();
+        return r && r.prf && r.prf.results && r.prf.results.first ? r.prf.results.first : null;
+    }
+    function bioErrorText(ex) {
+        if (ex && ex.name === 'NotAllowedError') return 'Abgebrochen oder nicht erkannt.';
+        if (ex && ex.name === 'SecurityError') return 'Auf dieser Adresse nicht möglich.';
+        return 'Fingerabdruck / Gesichtserkennung hat nicht funktioniert.';
     }
 
     function persist() {
@@ -1055,7 +1125,7 @@
         const snapshot = JSON.parse(JSON.stringify(state));
         persistChain = persistChain.then(async () => {
             let ok;
-            if (cryptoKey && secureMeta) {
+            if (cryptoKey && secureMeta && secureMeta.pin) {
                 ok = lsSet(STORAGE_SECURE, await encryptState(snapshot));
                 lsRemove(STORAGE_PLAIN);
             } else {
@@ -1632,15 +1702,28 @@
         if (!cryptoAvailable) {
             box.innerHTML = `<p class="text-[11px] text-amber-300">PIN-Verschlüsselung ist in diesem Browser nicht verfügbar (nur über https oder als lokale Datei möglich).</p>`;
         } else if (cryptoKey) {
+            const btn = 'bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700';
+            let bioHtml;
+            if (secureMeta && secureMeta.bio) {
+                bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung aktiv.</span>
+                    <button onclick="removeBiometric()" class="${btn}">Fingerabdruck / Gesicht entfernen</button>`;
+            } else if (bioPlatformAvailable) {
+                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren – mit dem, was dein Gerät kann (Fingerabdruck, Face ID, Windows Hello).</span>
+                    <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck / Gesichtserkennung einrichten</button>`;
+            } else {
+                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App unter krigu87.github.io)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
+            }
             box.innerHTML = `
                 <span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock"></i> PIN aktiv – Daten sind verschlüsselt. Die App sperrt sich nach 5 Minuten im Hintergrund.</span>
-                <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">PIN ändern</button>
-                <button onclick="removePin()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">PIN entfernen</button>
-                <button onclick="lockApp()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium">Jetzt sperren</button>`;
+                <button onclick="openPinModal()" class="${btn}">PIN ändern</button>
+                <button onclick="removePin()" class="${btn}">PIN entfernen</button>
+                <button onclick="lockApp()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium">Jetzt sperren</button>
+                ${bioHtml}`;
         } else {
             box.innerHTML = `
                 <span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock-open"></i> Keine PIN – wer dein Gerät hat, kann deine Zahlen sehen.</span>
-                <button onclick="openPinModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">PIN einrichten</button>`;
+                <button onclick="openPinModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">PIN einrichten</button>
+                ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich Fingerabdruck oder Gesichtserkennung einrichten.</span>' : ''}`;
         }
         const lb = state.meta.lastBackup;
         document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherungskopie: ${formatDate(lb)}` : 'Noch keine Sicherungskopie gespeichert.';
@@ -2024,13 +2107,13 @@
         const btn = document.getElementById('pinSaveBtn');
         btn.disabled = true; btn.textContent = 'Verschlüssle …';
         try {
-            const salt = crypto.getRandomValues(new Uint8Array(16));
-            cryptoKey = await deriveKey(a, salt);
-            secureMeta = { salt: b64(salt) };
+            const changing = !!cryptoKey;
+            if (!changing) cryptoKey = await newDataKey();      // new PIN: new data key
+            secureMeta = { pin: await pinWrap(cryptoKey, a), bio: changing && secureMeta ? secureMeta.bio : null };
             await persist();
             closeModal('pinModal');
             renderApp();
-            showToast('PIN gespeichert. Deine Daten sind jetzt verschlüsselt.', 'success');
+            showToast(changing ? 'PIN geändert.' : 'PIN gespeichert. Deine Daten sind jetzt verschlüsselt.', 'success');
         } catch (ex) {
             console.error(ex);
             err.textContent = 'Fehler beim Verschlüsseln.';
@@ -2040,13 +2123,95 @@
     }
 
     async function removePin() {
-        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert.', 'PIN entfernen', true);
+        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert. Fingerabdruck / Gesichtserkennung wird ebenfalls ausgeschaltet.', 'PIN entfernen', true);
         if (!ok) return;
         cryptoKey = null; secureMeta = null;
         lsRemove(STORAGE_SECURE);
         await persist();
         renderApp();
         showToast('PIN entfernt.');
+    }
+
+    async function setupBiometric() {
+        if (!cryptoKey || !secureMeta) return;
+        const btn = document.getElementById('bioSetupBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Bitte am Gerät bestätigen …'; }
+        try {
+            const prfSalt = crypto.getRandomValues(new Uint8Array(32));
+            const cred = await navigator.credentials.create({ publicKey: {
+                rp: { name: 'Budgetkompass Schweiz', id: location.hostname },
+                user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Budgetkompass', displayName: 'Budgetkompass Schweiz' },
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+                timeout: 60000,
+                extensions: { prf: { eval: { first: prfSalt } } }
+            } });
+            const ext = cred.getClientExtensionResults();
+            if (!ext || !ext.prf || ext.prf.enabled === false) {
+                showToast('Dein Gerät bzw. Browser unterstützt die sichere Verschlüsselung mit Fingerabdruck leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
+                return;
+            }
+            const credId = new Uint8Array(cred.rawId);
+            let out = ext.prf.results && ext.prf.results.first;
+            if (!out) {
+                // Some devices (e.g. iPhone) only deliver the secret on the first login – ask once more.
+                showToast('Bitte noch einmal bestätigen.', 'info');
+                out = await bioGetPrf(credId, prfSalt);
+            }
+            if (!out) {
+                showToast('Dein Gerät unterstützt die sichere Verschlüsselung mit Fingerabdruck leider nicht. Bitte weiterhin die PIN verwenden.', 'warn');
+                return;
+            }
+            const kek = await bioKekFromPrf(out);
+            secureMeta.bio = { credId: b64url(credId), prfSalt: b64(prfSalt), ...(await wrapDataKey(cryptoKey, kek)) };
+            await persist();
+            renderApp();
+            showToast('Fingerabdruck / Gesichtserkennung ist eingerichtet. Die PIN funktioniert weiterhin.', 'success');
+        } catch (ex) {
+            console.error(ex);
+            showToast(bioErrorText(ex), 'warn');
+        } finally {
+            const b = document.getElementById('bioSetupBtn');
+            if (b) { b.disabled = false; b.textContent = 'Fingerabdruck / Gesichtserkennung einrichten'; }
+        }
+    }
+
+    async function removeBiometric() {
+        const ok = await showConfirm('Fingerabdruck / Gesicht entfernen?', 'Danach entsperrst du die App nur noch mit der PIN. (Der gespeicherte «Passkey» bleibt in den Einstellungen deines Geräts und kann dort gelöscht werden.)', 'Entfernen', true);
+        if (!ok) return;
+        secureMeta.bio = null;
+        await persist();
+        renderApp();
+        showToast('Fingerabdruck / Gesichtserkennung entfernt.');
+    }
+
+    async function unlockWithBiometric() {
+        const errEl = document.getElementById('lockError');
+        let payload;
+        try { payload = JSON.parse(lsGet(STORAGE_SECURE)); } catch (ex) { payload = null; }
+        if (!payload || payload.v !== 2 || !payload.bio) return;
+        const btn = document.getElementById('bioUnlockBtn');
+        btn.disabled = true;
+        errEl.textContent = '';
+        try {
+            const out = await bioGetPrf(unb64url(payload.bio.credId), unb64(payload.bio.prfSalt));
+            if (!out) throw new Error('no prf');
+            const dataKey = await unwrapDataKey(await bioKekFromPrf(out), payload.bio);
+            const clean = sanitizeState(await decryptData(dataKey, payload));
+            if (!clean) throw new Error('invalid');
+            cryptoKey = dataKey;
+            secureMeta = { pin: payload.pin, bio: payload.bio };
+            state = clean;
+            failedAttempts = 0;
+            document.getElementById('lockScreen').classList.add('hidden');
+            startApp();
+        } catch (ex) {
+            console.error(ex);
+            errEl.textContent = bioErrorText(ex) + ' Du kannst auch die PIN verwenden.';
+        } finally {
+            btn.disabled = false;
+        }
     }
 
     function lockApp() {
@@ -2065,7 +2230,12 @@
         document.getElementById('lockError').textContent = '';
         const input = document.getElementById('lockPinInput');
         input.value = '';
-        setTimeout(() => input.focus(), 50);
+        let payload = null;
+        try { payload = JSON.parse(lsGet(STORAGE_SECURE)); } catch (ex) {}
+        const hasBio = !!(payload && payload.v === 2 && payload.bio && BIO_SUPPORTED_CONTEXT);
+        document.getElementById('bioUnlockWrap').classList.toggle('hidden', !hasBio);
+        // with fingerprint available, don't pop up the keyboard
+        if (!hasBio) setTimeout(() => input.focus(), 50);
     }
 
     let failedAttempts = 0;
@@ -2079,11 +2249,11 @@
         if (!payload) { errEl.textContent = 'Keine verschlüsselten Daten gefunden.'; return; }
         btn.disabled = true; btn.textContent = 'Prüfe …';
         try {
-            const { key, obj } = await decryptWithPin(pin, payload);
-            const clean = sanitizeState(obj);
+            const res = await openWithPin(pin, payload);
+            const clean = sanitizeState(res.obj);
             if (!clean) throw new Error('invalid');
-            cryptoKey = key;
-            secureMeta = { salt: payload.salt };
+            cryptoKey = res.dataKey;
+            secureMeta = res.meta;
             state = clean;
             failedAttempts = 0;
             document.getElementById('lockScreen').classList.add('hidden');
@@ -2194,6 +2364,11 @@
     }
 
     function init() {
+        if (BIO_SUPPORTED_CONTEXT && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+            PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+                .then(v => { bioPlatformAvailable = !!v; if (state) renderSettingsTab(); })
+                .catch(() => {});
+        }
         document.getElementById('profileCanton').innerHTML = CANTONS.map(([k, n]) => `<option value="${k}">${n} (${k})</option>`).join('');
         if (typeof Chart !== 'undefined') {
             Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
