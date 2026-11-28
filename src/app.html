@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="de-CH" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none';">
+    <title>BudgetPilot CH</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BudgetPilot">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+/*__TAILWIND_CSS__*/
+    </style>
+    <style>
+/*__FONTAWESOME_CSS__*/
+    </style>
+    <style>
+        body {
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+        .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- ==================== LOCK SCREEN ==================== -->
+    <div id="lockScreen" class="fixed inset-0 bg-slate-950 z-[100] hidden flex items-center justify-center p-4">
+        <div class="max-w-xs w-full text-center space-y-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-emerald-600 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-lg">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg text-white">BudgetPilot CH</h1>
+                <p class="text-xs text-slate-400 mt-1">Deine Daten sind mit einer PIN verschlüsselt.</p>
+            </div>
+            <form onsubmit="unlockApp(event)" class="space-y-3">
+                <input type="password" id="lockPinInput" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN eingeben" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-center text-lg tracking-[0.4em] text-white focus:outline-none focus:border-indigo-500">
+                <div id="lockError" class="text-xs text-rose-400 min-h-[1rem]"></div>
+                <button type="submit" id="lockSubmitBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Entsperren</button>
+            </form>
+            <button onclick="forgotPin()" class="text-xs text-slate-500 hover:text-slate-300 underline">PIN vergessen?</button>
+        </div>
+    </div>
+
+    <!-- TOP HEADER -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 px-4 py-3 shadow-md">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-emerald-900/30">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base md:text-lg leading-tight tracking-tight text-white flex items-center gap-2">
+                        BudgetPilot CH
+                        <span class="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-1.5 py-0.5 rounded font-mono uppercase">v3.0</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium" id="headerCantonBadge">Kanton BE</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="headerLockBtn" onclick="lockApp()" title="App sperren" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors text-xs">
+                    <i class="fa-solid fa-lock text-sm"></i>
+                </button>
+                <button onclick="openProfileModal()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center space-x-1 text-xs">
+                    <i class="fa-solid fa-sliders text-sm"></i>
+                    <span class="hidden sm:inline font-medium">Profil</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto w-full px-3 sm:px-4 py-4 flex-1">
+
+        <!-- STATUS HERO BANNER -->
+        <div id="heroAlertBox" class="hidden mb-4 rounded-2xl p-4 md:p-5 border shadow-xl relative overflow-hidden"></div>
+
+        <!-- NOTICES (deadlines, open bills, upcoming fixed costs) -->
+        <div id="noticeBox" class="space-y-2 mb-4"></div>
+
+        <!-- DESKTOP NAVIGATION TABS -->
+        <div class="hidden md:flex space-x-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-5">
+            <button onclick="switchTab('dashboard')" id="dtab-dashboard" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> Übersicht</button>
+            <button onclick="switchTab('transactions')" id="dtab-transactions" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-list-check"></i> Buchungen</button>
+            <button onclick="switchTab('recurring')" id="dtab-recurring" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> Fixposten</button>
+            <button onclick="switchTab('medical')" id="dtab-medical" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-notes-medical"></i> Krankheitsbelege</button>
+            <button onclick="switchTab('analytics')" id="dtab-analytics" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-pie"></i> Statistik</button>
+            <button onclick="switchTab('settings')" id="dtab-settings" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-book-bookmark"></i> Ratgeber</button>
+        </div>
+
+        <!-- MONTH NAVIGATOR (shared by dashboard, transactions, analytics) -->
+        <div id="monthNav" class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-2 py-1.5 mb-4">
+            <button onclick="shiftMonth(-1)" class="p-2 rounded-xl hover:bg-slate-800 text-slate-300" title="Vorheriger Monat"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="text-center">
+                <div class="text-sm font-bold text-white" id="monthLabel">-</div>
+                <button onclick="goToCurrentMonth()" id="monthTodayBtn" class="text-[10px] text-indigo-400 hover:underline hidden">Zum aktuellen Monat</button>
+            </div>
+            <button onclick="shiftMonth(1)" id="monthNextBtn" class="p-2 rounded-xl hover:bg-slate-800 text-slate-300" title="Nächster Monat"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+        <!-- ==================== TAB: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-content space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                        <span>Aktueller Kontostand / Vermögen</span>
+                        <i class="fa-solid fa-piggy-bank text-emerald-400"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-white tracking-tight" id="dashWealthDisplay">CHF 0.00</div>
+                    <div class="mt-2 pt-2 border-t border-slate-800/80 flex justify-between items-center text-[11px] gap-2">
+                        <span class="text-slate-400" id="dashWealthSubtitle">-</span>
+                        <button onclick="openWealthModal()" class="text-emerald-400 font-semibold hover:underline flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-pen-to-square"></i> Korrigieren
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                        <span>Einnahmen im Monat</span>
+                        <i class="fa-solid fa-arrow-trend-up text-emerald-400"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-emerald-400 tracking-tight" id="dashIncomeDisplay">+CHF 0.00</div>
+                    <div class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
+                        <span>davon Fixposten</span>
+                        <span id="dashFixIncomeVal" class="text-slate-300 font-medium">CHF 0.00</span>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                        <span>Ausgaben im Monat</span>
+                        <i class="fa-solid fa-arrow-trend-down text-rose-400"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-rose-400 tracking-tight" id="dashExpenseDisplay">-CHF 0.00</div>
+                    <div class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
+                        <span>davon Fixposten</span>
+                        <span id="dashFixExpenseVal" class="text-slate-300 font-medium">CHF 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center space-x-3 w-full md:w-auto">
+                    <div id="monthlyResultIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-bold">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400 font-medium">Monatssaldo (Einnahmen minus Ausgaben)</div>
+                        <div class="text-xl font-extrabold tracking-tight" id="dashNetBalance">CHF 0.00</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <button onclick="openTransactionModal('expense')" class="flex-1 md:flex-none bg-rose-600/20 border border-rose-500/30 text-rose-300 hover:bg-rose-600/30 px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-minus"></i> Ausgabe erfassen
+                    </button>
+                    <button onclick="openTransactionModal('income')" class="flex-1 md:flex-none bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600/30 px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-plus"></i> Einnahme erfassen
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> Letzte Buchungen
+                    </h3>
+                    <button onclick="switchTab('transactions')" class="text-xs text-indigo-400 hover:underline font-semibold">Alle anzeigen</button>
+                </div>
+                <div id="dashRecentTransactions" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB: TRANSACTIONS ==================== -->
+        <section id="tab-transactions" class="tab-content space-y-4 hidden">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+                <div>
+                    <h2 class="text-base font-bold text-white">Ausgaben &amp; Einnahmen</h2>
+                    <p class="text-xs text-slate-400">Tippe auf eine Buchung, um sie zu bearbeiten.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openTransactionModal('expense')" class="flex-1 sm:flex-none bg-rose-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-rose-500 transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-minus"></i> Ausgabe</button>
+                    <button onclick="openTransactionModal('income')" class="flex-1 sm:flex-none bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-emerald-500 transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-plus"></i> Einnahme</button>
+                </div>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+                <button onclick="filterTransactions('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-xl font-medium whitespace-nowrap">Alle</button>
+                <button onclick="filterTransactions('expense')" id="filter-expense" class="filter-btn px-3 py-1.5 rounded-xl font-medium whitespace-nowrap">Nur Ausgaben</button>
+                <button onclick="filterTransactions('income')" id="filter-income" class="filter-btn px-3 py-1.5 rounded-xl font-medium whitespace-nowrap">Nur Einnahmen</button>
+            </div>
+            <div id="transactionsList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- ==================== TAB: RECURRING ==================== -->
+        <section id="tab-recurring" class="tab-content space-y-4 hidden">
+            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Monatliche Fixposten</h2>
+                    <p class="text-xs text-slate-400">Werden jeden Monat am gewählten Tag automatisch gebucht (Rente, EL, Lohn, Miete, Krankenkasse, Abos …).</p>
+                </div>
+                <button onclick="openRecurringModal()" class="bg-indigo-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-indigo-500 transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-plus"></i> Fixposten hinzufügen
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3 flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-building-columns"></i> Feste Einnahmen</span>
+                        <span id="recIncomeTotal" class="normal-case tracking-normal"></span>
+                    </h3>
+                    <div id="recurringIncomeList" class="space-y-2"></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <h3 class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-3 flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-house"></i> Feste Ausgaben</span>
+                        <span id="recExpenseTotal" class="normal-case tracking-normal"></span>
+                    </h3>
+                    <div id="recurringExpenseList" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB: MEDICAL BILLS ==================== -->
+        <section id="tab-medical" class="tab-content space-y-4 hidden">
+            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Krankheitskosten &amp; Rückerstattungen</h2>
+                    <p class="text-xs text-slate-400" id="medTabSubtitle">-</p>
+                </div>
+                <button onclick="openMedicalModal()" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-emerald-500 transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-file-medical"></i> Beleg erfassen
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                    <div class="text-[10px] text-amber-400 font-medium">Offen</div>
+                    <div class="text-sm font-bold text-amber-400 mt-0.5" id="medPendingAmount">CHF 0.00</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                    <div class="text-[10px] text-indigo-400 font-medium">Eingereicht</div>
+                    <div class="text-sm font-bold text-indigo-400 mt-0.5" id="medSubmittedAmount">CHF 0.00</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+                    <div class="text-[10px] text-emerald-400 font-medium">Rückerstattet</div>
+                    <div class="text-sm font-bold text-emerald-400 mt-0.5" id="medRefundedAmount">CHF 0.00</div>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-hand-pointer mr-1"></i> Tippe auf den Status, um ihn weiterzuschalten: Offen → Eingereicht → Rückerstattet. Bei «Rückerstattet» wird der Betrag automatisch als Einnahme auf dein Konto gebucht.</p>
+            <div id="medicalList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- ==================== TAB: ANALYTICS ==================== -->
+        <section id="tab-analytics" class="tab-content space-y-4 hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col items-center">
+                    <h3 class="text-xs font-bold text-slate-300 mb-4 text-center">Ausgaben nach Kategorie (gewählter Monat)</h3>
+                    <div class="w-full max-w-[300px] h-[260px]"><canvas id="categoryPieChart"></canvas></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col items-center">
+                    <h3 class="text-xs font-bold text-slate-300 mb-4 text-center">Einnahmen vs. Ausgaben (letzte 6 Monate)</h3>
+                    <div class="w-full h-[260px]"><canvas id="incomeExpenseBarChart"></canvas></div>
+                </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <h3 class="text-xs font-bold text-slate-300 mb-3">Ausgaben nach Kategorie</h3>
+                <div id="categoryTable" class="space-y-1.5 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB: RATGEBER & SETTINGS ==================== -->
+        <section id="tab-settings" class="tab-content space-y-5 hidden">
+
+            <div class="bg-amber-950/40 border border-amber-800/60 rounded-2xl p-3.5 text-[11px] text-amber-200 leading-relaxed">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                <strong>Wichtig:</strong> Dieser Ratgeber ist eine vereinfachte Übersicht (Stand: November 2026) und <strong>keine Rechtsberatung</strong>. Massgebend sind deine Verfügungen und die Auskünfte deiner EL-Stelle bzw. deines Sozialdienstes. Im Zweifel: lieber einmal zu viel melden als einmal zu wenig.
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-scale-balanced text-emerald-400"></i> Ratgeber: EL vs. Sozialhilfe
+                </h2>
+
+                <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-emerald-400 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-flag"></i> Ergänzungsleistungen (EL) – Bundesrecht</h4>
+                        <p class="text-slate-400 mb-2">Die EL ergänzt AHV- und IV-Renten, wenn diese den Lebensbedarf nicht decken. Die Vermögensregeln gelten schweizweit gleich (ELG, seit der EL-Reform vom 1.1.2021).</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
+                            <li><strong>Vermögensschwelle:</strong> Kein EL-Anspruch, wenn das Reinvermögen CHF 100'000 (Alleinstehende) bzw. CHF 200'000 (Ehepaare) erreicht; pro Kind mit Anspruch + CHF 50'000. Selbst bewohntes Wohneigentum zählt dabei nicht mit (Art. 9a ELG).</li>
+                            <li><strong>Freibetrag:</strong> CHF 30'000 (Alleinstehende), CHF 50'000 (Ehepaare), CHF 15'000 pro Kind (Art. 11 ELG).</li>
+                            <li><strong>Vermögensverzehr:</strong> Vom Vermögen über dem Freibetrag wird pro Jahr <strong>1/15</strong> (IV- und Hinterlassenenrente) bzw. <strong>1/10</strong> (AHV-Altersrente) als Einnahme angerechnet. Im Heim können Kantone höhere Sätze festlegen.</li>
+                            <li><strong>Krankheitskosten:</strong> Müssen innert <strong>15 Monaten</strong> nach Rechnungsstellung bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch (Art. 15 ELG). Einige Kantone nennen als Fristbeginn auch die Abrechnung der Krankenkasse – im Zweifel früh einreichen.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-amber-400 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-landmark"></i> Sozialhilfe – Kantonsrecht &amp; SKOS-Richtlinien</h4>
+                        <p class="text-slate-400 mb-2">Die Sozialhilfe ist Sache der Kantone und Gemeinden. Die SKOS-Richtlinien sind Empfehlungen; verbindlich werden sie erst durch das kantonale Recht.</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
+                            <li><strong>Vermögensfreibetrag:</strong> So viel Erspartes darfst du beim Eintritt in die Sozialhilfe behalten. Die SKOS empfiehlt seit dem 1.1.2026 <strong>CHF 6'000</strong> für Einzelpersonen, CHF 12'000 für Paare und CHF 3'000 pro Kind (höchstens CHF 15'000 pro Haushalt).</li>
+                            <li><strong>Aber:</strong> Jeder Kanton entscheidet selbst. Stand 1.1.2026 reicht es von CHF 1'500 (AG) bis CHF 10'000 (TI); 14 Kantone haben CHF 6'000. Die App nimmt automatisch den Wert deines Kantons. Gemeinden können abweichen – im Zweifel gilt, was dein Sozialdienst sagt.</li>
+                            <li><strong>Fahrzeuge</strong> gelten grundsätzlich als Vermögen. Ausnahmen gibt es z.B., wenn das Auto für die Arbeit oder wegen einer Behinderung nötig ist – vorher mit dem Sozialdienst klären.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                        <h4 class="font-bold text-emerald-400 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-shield-halved"></i> Meldepflichten bei der EL</h4>
+                        <p class="text-[11px] text-slate-400">Änderungen der persönlichen oder wirtschaftlichen Verhältnisse müssen der EL-Stelle sofort gemeldet werden (Art. 31 ATSG, Art. 24 ELV). Wer nicht meldet, muss zu viel bezogene Leistungen zurückzahlen.</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
+                            <li><strong>Vermögen:</strong> Erbschaften, Schenkungen, Lottogewinne, Verkauf von Eigentum, Kapitalbezug aus Pensionskasse oder Säule 3a.</li>
+                            <li><strong>Einkommen:</strong> Neue oder geänderte Erwerbseinkommen und Renten (auch vom Ehepartner, auch aus dem Ausland).</li>
+                            <li><strong>Wohnen:</strong> Änderung von Miete oder Nebenkosten, Umzug, Heimeintritt.</li>
+                            <li><strong>Haushalt &amp; Zivilstand:</strong> Ein- oder Auszug von Personen, Heirat, Trennung, Scheidung, Todesfall.</li>
+                            <li><strong>Krankenkasse:</strong> Wechsel der Krankenkasse oder des Versicherungsmodells.</li>
+                            <li><strong>Ausland:</strong> Längere Auslandaufenthalte oder Wegzug aus der Schweiz.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                        <h4 class="font-bold text-amber-400 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-triangle-exclamation"></i> Meldepflichten in der Sozialhilfe</h4>
+                        <p class="text-[11px] text-slate-400">Wer Sozialhilfe bezieht, muss seine Verhältnisse vollständig offenlegen und Änderungen sofort melden. Die genauen Regeln stehen im kantonalen Sozialhilfegesetz und in deiner Verfügung.</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
+                            <li><strong>Alle Einnahmen:</strong> Lohn, Gelegenheitsjobs, Trinkgeld, Online-Verkäufe (z.B. Ricardo, Tutti), Geschenke in Geld, Erbschaften, Gewinne, Rückzahlungen.</li>
+                            <li><strong>Konten &amp; Vermögen:</strong> Alle Bank- und Postkonten, Bargeld, Guthaben bei anderen Personen, Sparkonten der Kinder.</li>
+                            <li><strong>Fahrzeuge &amp; Wertsachen:</strong> Kauf, Verkauf oder Gebrauch eines Autos oder Motorrads, wertvolle Gegenstände.</li>
+                            <li><strong>Arbeit &amp; Gesundheit:</strong> Arztzeugnisse, Änderungen der Arbeitsfähigkeit, Anmeldungen bei RAV oder IV, Taggelder.</li>
+                            <li><strong>Wohnen:</strong> Neuer Mietvertrag, Änderung von Miete oder Nebenkosten, Ein- oder Auszug von Mitbewohnenden oder Partner/in.</li>
+                            <li><strong>Zivilstand &amp; Familie:</strong> Heirat, Trennung, Scheidung, Geburt eines Kindes.</li>
+                            <li><strong>Abwesenheiten:</strong> Ferien oder längere Abwesenheiten vom Wohnort vorher mit dem Sozialdienst absprechen (Regeln je nach Gemeinde).</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+                        <h4 class="font-bold text-indigo-400 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-hands-holding-circle"></i> Wo bekomme ich Hilfe?</h4>
+                        <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
+                            <li>Deine EL-Stelle (SVA / Ausgleichskasse) oder dein Sozialdienst</li>
+                            <li>Pro Infirmis (Menschen mit Behinderung) und Pro Senectute (ältere Menschen) bieten kostenlose Sozialberatung</li>
+                            <li>Schuldenberatung: Schuldenberatungsstellen in deinem Kanton</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECURITY -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-user-shield"></i> Sicherheit &amp; Datenschutz</h3>
+                <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+                    <li>Alle Daten bleiben <strong class="text-slate-200">nur auf diesem Gerät</strong>. Die App hat keinen Server, keine Bankverbindung und lädt nichts aus dem Internet.</li>
+                    <li>Mit einer PIN werden deine Daten verschlüsselt gespeichert. <strong class="text-slate-200">Ohne PIN oder Sicherungskopie kann niemand – auch nicht wir – die Daten wiederherstellen.</strong></li>
+                    <li>Wenn du den Browser-Speicher löschst, sind die Daten weg. Mache regelmässig eine Sicherungskopie.</li>
+                </ul>
+                <div id="pinStatusBox" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- DATA BACKUP & EXPORT -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">Daten sichern &amp; verwalten</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Sicherungskopie speichern</button>
+                    <button onclick="triggerImport()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5"><i class="fa-solid fa-upload"></i> Sicherungskopie laden</button>
+                    <input type="file" id="importFileInput" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                    <button onclick="resetData()" class="bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 px-3.5 py-2 rounded-xl text-xs font-medium border border-rose-800 flex items-center gap-1.5"><i class="fa-solid fa-trash"></i> Alle Daten löschen</button>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-2" id="lastBackupInfo"></p>
+            </div>
+        </section>
+
+        <p class="text-center text-[10px] text-slate-600 mt-8">BudgetPilot CH · werbefrei · Daten bleiben auf deinem Gerät · keine Rechtsberatung</p>
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-50 px-1 pt-2 pb-safe">
+        <div class="grid grid-cols-6 gap-0.5 text-center">
+            <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="text-[9px] font-medium">Home</span></button>
+            <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="text-[9px] font-medium">Buchungen</span></button>
+            <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixposten</span></button>
+            <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="text-[9px] font-medium">Belege</span></button>
+            <button onclick="switchTab('analytics')" id="mtab-analytics" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span class="text-[9px] font-medium">Statistik</span></button>
+            <button onclick="switchTab('settings')" id="mtab-settings" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="text-[9px] font-medium">Ratgeber</span></button>
+        </div>
+    </nav>
+
+    <!-- MODAL: TRANSACTION -->
+    <div id="txModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white" id="txModalTitle">Neue Buchung</h3>
+                <button onclick="closeModal('txModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveTransaction(event)" class="space-y-3">
+                <input type="hidden" id="txId" value="">
+                <input type="hidden" id="txType" value="expense">
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="txDesc">Beschreibung</label>
+                    <input type="text" id="txDesc" required maxlength="80" placeholder="z.B. Coop Einkauf, Apotheke" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="txAmount">Betrag (CHF)</label>
+                        <input type="number" step="0.01" min="0.01" max="10000000" inputmode="decimal" id="txAmount" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="txDate">Datum</label>
+                        <input type="date" id="txDate" required class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="txCategory">Kategorie</label>
+                    <select id="txCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+                </div>
+                <p id="txHint" class="text-[11px] text-amber-300 hidden"></p>
+                <div class="pt-2 flex justify-between gap-2">
+                    <button type="button" id="txDeleteBtn" onclick="deleteTransactionFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> Löschen</button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeModal('txModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Speichern</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: RECURRING -->
+    <div id="recModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white" id="recModalTitle">Fixposten</h3>
+                <button onclick="closeModal('recModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveRecurring(event)" class="space-y-3">
+                <input type="hidden" id="recId" value="">
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="recType">Art</label>
+                    <select id="recType" onchange="fillRecurringCategories()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <option value="income">Monatliche Einnahme (Rente, EL, Lohn …)</option>
+                        <option value="expense">Monatliche Ausgabe (Miete, Krankenkasse, Abo …)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="recDesc">Bezeichnung</label>
+                    <input type="text" id="recDesc" required maxlength="80" placeholder="z.B. IV-Rente, Miete, Krankenkasse" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="recAmount">Betrag pro Monat (CHF)</label>
+                        <input type="number" step="0.01" min="0.01" max="10000000" inputmode="decimal" id="recAmount" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="recCategory">Kategorie</label>
+                        <select id="recCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="recDay">Buchungstag im Monat</label>
+                        <select id="recDay" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+                    </div>
+                    <div id="recStartWrap">
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="recStart">Erstmals im Monat</label>
+                        <input type="month" id="recStart" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500">Der Posten wird jeden Monat am gewählten Tag automatisch als Buchung eingetragen. Änderungen gelten ab der nächsten Buchung.</p>
+                <p id="recHint" class="text-[11px] text-amber-300 hidden"></p>
+                <div class="pt-2 flex justify-between gap-2">
+                    <button type="button" id="recDeleteBtn" onclick="deleteRecurringFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> Beenden</button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeModal('recModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Speichern</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: MEDICAL BILL -->
+    <div id="medModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white" id="medModalTitle">Krankheitsbeleg erfassen</h3>
+                <button onclick="closeModal('medModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveMedicalBill(event)" class="space-y-3">
+                <input type="hidden" id="medId" value="">
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="medName">Bezeichnung / Arzt / Apotheke</label>
+                    <input type="text" id="medName" required maxlength="80" placeholder="z.B. Zahnarzt, Franchise-Abrechnung" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medAmount">Rechnungsbetrag (CHF)</label>
+                        <input type="number" step="0.01" min="0.01" max="10000000" inputmode="decimal" id="medAmount" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medDate">Rechnungsdatum</label>
+                        <input type="date" id="medDate" required class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medCategory">Kategorie</label>
+                        <select id="medCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <option value="Selbstbehalt/Franchise">Selbstbehalt / Franchise</option>
+                            <option value="Zahnarzt">Zahnarzt</option>
+                            <option value="Medikamente">Medikamente / Apotheke</option>
+                            <option value="Brille/Sehhilfe">Brille / Sehhilfe</option>
+                            <option value="Transport/Spital">Transport / Spital</option>
+                            <option value="Hilfsmittel">Hilfsmittel</option>
+                            <option value="Sonstiges">Sonstiges</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medStatus">Status</label>
+                        <select id="medStatus" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <option value="pending">Offen</option>
+                            <option value="submitted">Eingereicht</option>
+                            <option value="refunded">Rückerstattet</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="medRefundAmount">Rückerstatteter Betrag (nur falls abweichend)</label>
+                    <input type="number" step="0.01" min="0" max="10000000" inputmode="decimal" id="medRefundAmount" placeholder="leer = ganzer Rechnungsbetrag" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <label id="medPaidWrap" class="flex items-start gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-2.5 cursor-pointer">
+                    <input type="checkbox" id="medPaid" class="mt-0.5 accent-indigo-500">
+                    <span>Ich habe die Rechnung selbst bezahlt – als Ausgabe buchen<br><span class="text-[10px] text-slate-500">Nicht ankreuzen, wenn du die Zahlung schon als Buchung erfasst hast.</span></span>
+                </label>
+                <div class="pt-2 flex justify-between gap-2">
+                    <button type="button" id="medDeleteBtn" onclick="deleteMedicalFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> Löschen</button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeModal('medModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Speichern</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: WEALTH / BALANCE -->
+    <div id="wealthModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white">Kontostand korrigieren</h3>
+                <button onclick="closeModal('wealthModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveWealth(event)" class="space-y-3">
+                <p class="text-[11px] text-slate-400">Schau auf deinen Konten nach und trage das Total ein (alle Konten + Bargeld). Ab diesem Datum rechnet die App jede neue Buchung automatisch dazu oder ab.</p>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="wealthInput">Kontostand total (CHF)</label>
+                    <input type="number" step="0.01" min="-10000000" max="100000000" inputmode="decimal" id="wealthInput" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="wealthDate">Stand per (inkl. Buchungen dieses Tages)</label>
+                    <input type="date" id="wealthDate" required class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('wealthModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Übernehmen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PROFILE -->
+    <div id="profileModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white flex items-center gap-2" id="profileModalTitle"><i class="fa-solid fa-user-gear text-indigo-400"></i> Profil</h3>
+                <button onclick="closeProfileModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-400" id="profileIntro">Passe die App an deine Situation an. Diese Angaben bleiben auf deinem Gerät.</p>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1" for="profileStatus">Meine Situation</label>
+                    <select id="profileStatus" onchange="updateProfileSettings()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <option value="iv_el">IV-Rente mit Ergänzungsleistungen (EL)</option>
+                        <option value="ahv_el">AHV-Altersrente mit Ergänzungsleistungen (EL)</option>
+                        <option value="sozialhilfe">Sozialhilfe</option>
+                        <option value="iv">IV-Rente ohne EL</option>
+                        <option value="ahv">AHV-Rente ohne EL</option>
+                        <option value="angestellt">Erwerbstätig / keine Sozialleistungen</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1" for="profileCanton">Wohnkanton</label>
+                        <select id="profileCanton" onchange="updateProfileSettings()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1" for="profileCivilStatus">Haushalt</label>
+                        <select id="profileCivilStatus" onchange="updateProfileSettings()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <option value="single">Alleinstehend</option>
+                            <option value="married">Ehepaar / eingetr. Partnerschaft</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1" for="profileChildren">Kinder (minderjährig)</label>
+                        <select id="profileChildren" onchange="updateProfileSettings()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5+</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="shFreibetragWrap" class="hidden">
+                    <label class="block text-xs font-medium text-slate-300 mb-1" for="profileShFreibetrag">Eigener Vermögensfreibetrag (nur falls dein Sozialdienst etwas anderes sagt)</label>
+                    <input type="number" step="1" min="0" max="1000000" inputmode="decimal" id="profileShFreibetrag" oninput="updateProfileSettings()" placeholder="Betrag eintragen" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <p class="text-[10px] text-slate-500 mt-1">Leer lassen = die App nimmt den Wert deines Kantons aus der SKOS-Übersicht (Stand 1.1.2026).</p>
+                </div>
+                <div id="firstRunBalanceWrap" class="hidden">
+                    <label class="block text-xs font-medium text-slate-300 mb-1" for="profileStartBalance">Wie viel Geld hast du heute total? (alle Konten + Bargeld)</label>
+                    <input type="number" step="0.01" min="-10000000" max="100000000" inputmode="decimal" id="profileStartBalance" placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <p class="text-[10px] text-slate-500 mt-1">Du kannst das später jederzeit unter «Korrigieren» anpassen.</p>
+                </div>
+                <div id="profileFreibetragInfo" class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-xs text-slate-300 space-y-1"></div>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button type="button" onclick="closeProfileModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Fertig</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PIN SETUP -->
+    <div id="pinModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white">PIN festlegen</h3>
+                <button onclick="closeModal('pinModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="savePin(event)" class="space-y-3">
+                <p class="text-[11px] text-slate-400">4 bis 12 Ziffern. Deine Daten werden damit verschlüsselt. <strong class="text-amber-300">Wenn du die PIN vergisst, sind die Daten nur noch über eine Sicherungskopie zu retten.</strong></p>
+                <input type="password" id="pinNew" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="Neue PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-center tracking-[0.3em] text-white focus:outline-none focus:border-indigo-500">
+                <input type="password" id="pinRepeat" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="PIN wiederholen" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-center tracking-[0.3em] text-white focus:outline-none focus:border-indigo-500">
+                <div id="pinError" class="text-xs text-rose-400 min-h-[1rem]"></div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('pinModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                    <button type="submit" id="pinSaveBtn" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">PIN speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRM -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[110] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 class="font-bold text-base text-white" id="confirmTitle">Sicher?</h3>
+            <p class="text-xs text-slate-300 leading-relaxed" id="confirmText"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="confirmCancel" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                <button type="button" id="confirmOk" class="px-5 py-2 rounded-xl text-white text-xs font-bold">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[120] hidden max-w-sm w-[calc(100%-2rem)] bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-xl px-4 py-3 shadow-2xl"></div>
+
+    <script>
+/*__CHARTJS__*/
+    </script>
+    <script>
+    'use strict';
+
+    // =====================================================================
+    // CONSTANTS
+    // =====================================================================
+    const STORAGE_PLAIN = 'budgetpilot_ch_state';
+    const STORAGE_SECURE = 'budgetpilot_ch_secure';
+    const STATE_VERSION = 3;
+    const PBKDF2_ITERATIONS = 310000;
+    const AUTO_LOCK_MS = 5 * 60 * 1000;
+    const EL_DEADLINE_MONTHS = 15;
+
+    const CANTONS = [
+        ['AG','Aargau'],['AI','Appenzell Innerrhoden'],['AR','Appenzell Ausserrhoden'],['BE','Bern'],['BL','Basel-Landschaft'],
+        ['BS','Basel-Stadt'],['FR','Freiburg'],['GE','Genf'],['GL','Glarus'],['GR','Graubünden'],['JU','Jura'],['LU','Luzern'],
+        ['NE','Neuenburg'],['NW','Nidwalden'],['OW','Obwalden'],['SG','St. Gallen'],['SH','Schaffhausen'],['SO','Solothurn'],
+        ['SZ','Schwyz'],['TG','Thurgau'],['TI','Tessin'],['UR','Uri'],['VD','Waadt'],['VS','Wallis'],['ZG','Zug'],['ZH','Zürich']
+    ];
+
+    // Sozialhilfe: Vermögensfreibetrag bei Eintritt in die Sozialhilfe, pro Kanton.
+    // Quellen: SKOS-Karte «Höhe des Vermögensfreibetrags», Stand 1.1.2026 (Einzelperson)
+    //          SKOS Monitoring Sozialhilfe 2024, Tabelle, aktualisiert Januar 2026 (Paar, Kind, Maximum)
+    // null = in den Quellen nicht angegeben -> Nutzer muss den Betrag beim Sozialdienst erfragen.
+    const SH_SOURCE = 'SKOS, Stand 1.1.2026';
+    const SH_SKOS = { single: 6000, couple: 12000, child: 3000, max: 15000 };
+    const SH_TABLE = {
+        AG: { single: 1500,  couple: 3000,  child: 1500, max: 4500 },
+        AI: { ...SH_SKOS }, AR: { ...SH_SKOS },
+        BE: { single: 4000,  couple: 8000,  child: 2000, max: null },
+        BL: { single: 2200,  couple: 3400,  child: 800,  max: null },
+        BS: { single: 8000,  couple: 16000, child: 4000, max: null },
+        FR: { single: 4000,  couple: 8000,  child: 2000, max: null },
+        GE: { single: 4000,  couple: 8000,  child: 2000, max: null, note: 'Erhöhung wird im Kanton diskutiert.' },
+        GL: { ...SH_SKOS }, GR: { ...SH_SKOS }, JU: { ...SH_SKOS }, LU: { ...SH_SKOS },
+        NE: { single: 4000,  couple: 8000,  child: 2000, max: null },
+        NW: { ...SH_SKOS }, OW: { ...SH_SKOS },
+        SG: { single: 2500,  couple: null,  child: null, max: null, note: 'Für Paare und Kinder gibt es keine aktuelle Angabe.' },
+        SH: { single: 2000,  couple: 4000,  child: null, max: null, note: 'Für Kinder gibt es keine Angabe.' },
+        SO: { single: 2000,  couple: 4000,  child: 1000, max: null },
+        SZ: { ...SH_SKOS }, TG: { ...SH_SKOS },
+        TI: { single: 10000, couple: 20000, child: 2000, max: null },
+        UR: { ...SH_SKOS },
+        VD: { single: 4000,  couple: 8000,  child: 2000, max: null, note: 'Erhöhung wird im Kanton diskutiert.' },
+        VS: { ...SH_SKOS }, ZG: { ...SH_SKOS }, ZH: { ...SH_SKOS }
+    };
+
+    const CATEGORIES = {
+        expense: ['Lebensmittel', 'Wohnen', 'Krankenkasse', 'Gesundheit', 'Transport', 'Telefon & Internet', 'Abonnements', 'Versicherungen', 'Kleidung', 'Freizeit', 'Haushalt', 'Steuern', 'Sonstiges'],
+        income: ['Rente', 'Ergänzungsleistungen', 'Sozialhilfe', 'Lohn', 'Rückerstattung', 'Prämienverbilligung', 'Geschenk', 'Verkauf', 'Sonstiges']
+    };
+
+    const STATUS_LABELS = {
+        iv_el: 'IV + EL', ahv_el: 'AHV + EL', sozialhilfe: 'Sozialhilfe',
+        iv: 'IV-Rente', ahv: 'AHV-Rente', angestellt: 'Budget'
+    };
+
+    const MONTH_NAMES = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+    // =====================================================================
+    // RUNTIME STATE
+    // =====================================================================
+    let state = null;
+    let cryptoKey = null;      // AES key while unlocked (only when PIN is active)
+    let secureMeta = null;     // { salt } when PIN is active
+    let activeFilter = 'all';
+    let activeTab = 'dashboard';
+    let selectedMonth = monthKey(todayStr());
+    let categoryChartObj = null;
+    let barChartObj = null;
+    let hiddenSince = null;
+    let firstRunMode = false;
+    let persistChain = Promise.resolve();
+
+    // =====================================================================
+    // HELPERS
+    // =====================================================================
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    // Local date (not UTC!) – toISOString() would give yesterday's date after midnight in CH
+    function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+    function monthKey(dateStr) { return dateStr.slice(0, 7); }
+    function daysInMonth(mk) {
+        const [y, m] = mk.split('-').map(Number);
+        return new Date(y, m, 0).getDate();
+    }
+    function addMonths(mk, n) {
+        const [y, m] = mk.split('-').map(Number);
+        const d = new Date(y, m - 1 + n, 1);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    }
+    function addMonthsToDate(dateStr, n) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const target = addMonths(`${y}-${pad2(m)}`, n);
+        const day = Math.min(d, daysInMonth(target));
+        return `${target}-${pad2(day)}`;
+    }
+    function daysBetween(a, b) {
+        const [y1, m1, d1] = a.split('-').map(Number);
+        const [y2, m2, d2] = b.split('-').map(Number);
+        return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+    }
+    function formatMonth(mk) {
+        const [y, m] = mk.split('-').map(Number);
+        return `${MONTH_NAMES[m - 1]} ${y}`;
+    }
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const [y, m, d] = dateStr.split('-');
+        return `${d}.${m}.${y}`;
+    }
+    function formatCHF(val) {
+        const n = Number(val) || 0;
+        return 'CHF ' + n.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+    function uid(prefix) {
+        const rnd = (crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(2)) : [Math.random() * 1e9, Math.random() * 1e9]);
+        return `${prefix}_${Date.now().toString(36)}${Array.from(rnd, x => Math.floor(x).toString(36)).join('')}`;
+    }
+    // Escape all user-provided text before putting it into innerHTML (XSS protection)
+    function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function parseAmount(v) {
+        const n = parseFloat(String(v).replace(',', '.'));
+        return Number.isFinite(n) ? round2(n) : NaN;
+    }
+    function isValidDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+    function isValidMonth(s) { return typeof s === 'string' && /^\d{4}-\d{2}$/.test(s); }
+    function isELStatus(s) { return s === 'iv_el' || s === 'ahv_el'; }
+
+    function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+    function lsSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
+    function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+    let toastTimer = null;
+    function showToast(msg, kind = 'info') {
+        const el = document.getElementById('toast');
+        const colors = { info: 'border-slate-700', success: 'border-emerald-700', warn: 'border-amber-600', error: 'border-rose-700' };
+        el.className = `fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[120] max-w-sm w-[calc(100%-2rem)] bg-slate-800 border ${colors[kind] || colors.info} text-slate-100 text-xs rounded-xl px-4 py-3 shadow-2xl`;
+        el.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
+    }
+
+    function showConfirm(title, text, okLabel = 'OK', danger = false) {
+        return new Promise(resolve => {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmText').textContent = text;
+            const ok = document.getElementById('confirmOk');
+            const cancel = document.getElementById('confirmCancel');
+            ok.textContent = okLabel;
+            ok.className = `px-5 py-2 rounded-xl text-white text-xs font-bold ${danger ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`;
+            const done = (res) => { modal.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; resolve(res); };
+            ok.onclick = () => done(true);
+            cancel.onclick = () => done(false);
+            modal.classList.remove('hidden');
+        });
+    }
+
+    // =====================================================================
+    // STATE: DEFAULTS, VALIDATION, MIGRATION
+    // =====================================================================
+    function emptyState() {
+        return {
+            version: STATE_VERSION,
+            profile: {
+                status: 'iv_el', canton: 'BE', civilStatus: 'single', children: 0,
+                shFreibetrag: null, balance: 0, balanceDate: null, balanceSetAt: 0, setupDone: false
+            },
+            transactions: [],
+            recurring: [],
+            medicalBills: [],
+            meta: { lastBackup: null }
+        };
+    }
+
+    function str(v, max = 80) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+    function num(v, min = 0, max = 1e8) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return null;
+        return round2(Math.min(max, Math.max(min, n)));
+    }
+    function oneOf(v, list, fallback) { return list.includes(v) ? v : fallback; }
+    // IDs end up inside onclick="..." attributes, so only allow harmless characters
+    function safeId(v, prefix) { return (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v)) ? v : uid(prefix); }
+    function safeRef(v) { return (typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v)) ? v : null; }
+
+    // Normalises any loaded / imported data. Unknown fields are dropped,
+    // so a manipulated backup file cannot inject anything into the app.
+    function sanitizeState(raw) {
+        if (!raw || typeof raw !== 'object' || !raw.profile || typeof raw.profile !== 'object') return null;
+        const s = emptyState();
+        const p = raw.profile;
+
+        // Migration from v2 (Gemini version): 'iv_pk' -> 'iv_el', 'ahv' (evt. EL) -> 'ahv_el', wealth -> balance
+        let status = p.status;
+        if ((raw.version || 2) < 3) {
+            if (status === 'iv_pk') status = 'iv_el';
+            else if (status === 'ahv') status = 'ahv_el';
+        }
+        s.profile.status = oneOf(status, Object.keys(STATUS_LABELS), 'iv_el');
+        s.profile.canton = oneOf(p.canton, CANTONS.map(c => c[0]), 'BE');
+        s.profile.civilStatus = oneOf(p.civilStatus, ['single', 'married'], 'single');
+        s.profile.children = Math.min(5, Math.max(0, parseInt(p.children, 10) || 0));
+        s.profile.shFreibetrag = p.shFreibetrag === null || p.shFreibetrag === undefined || p.shFreibetrag === '' ? null : num(p.shFreibetrag, 0, 1e6);
+        if ((raw.version || 2) < 3) {
+            s.profile.balance = num(p.wealth, -1e7, 1e8) ?? 0;
+            s.profile.balanceDate = todayStr();
+            s.profile.balanceSetAt = Date.now();
+            s.profile.setupDone = true;
+        } else {
+            s.profile.balance = num(p.balance, -1e7, 1e8) ?? 0;
+            s.profile.balanceDate = isValidDate(p.balanceDate) ? p.balanceDate : null;
+            s.profile.balanceSetAt = Number.isFinite(Number(p.balanceSetAt)) ? Number(p.balanceSetAt) : 0;
+            s.profile.setupDone = !!p.setupDone;
+        }
+
+        const txs = Array.isArray(raw.transactions) ? raw.transactions : [];
+        s.transactions = txs.map(t => {
+            if (!t || typeof t !== 'object') return null;
+            const amount = num(t.amount, 0, 1e7);
+            const type = oneOf(t.type, ['income', 'expense'], null);
+            if (!amount || !type || !isValidDate(t.date)) return null;
+            return {
+                id: safeId(t.id, 't'),
+                desc: str(t.desc) || 'Buchung',
+                amount, type,
+                category: str(t.category, 40) || 'Sonstiges',
+                date: t.date,
+                source: oneOf(t.source, ['manual', 'recurring', 'medical-refund', 'medical-payment'], 'manual'),
+                refId: safeRef(t.refId),
+                createdAt: Number.isFinite(Number(t.createdAt)) ? Number(t.createdAt) : 0
+            };
+        }).filter(Boolean);
+
+        const recs = Array.isArray(raw.recurring) ? raw.recurring : [];
+        s.recurring = recs.map(r => {
+            if (!r || typeof r !== 'object') return null;
+            const amount = num(r.amount, 0, 1e7);
+            const type = oneOf(r.type, ['income', 'expense'], null);
+            if (!amount || !type) return null;
+            const day = Math.min(31, Math.max(1, parseInt(r.day, 10) || 1));
+            const v2 = (raw.version || 2) < 3;
+            return {
+                id: safeId(r.id, 'r'),
+                desc: str(r.desc) || 'Fixposten',
+                amount, type,
+                category: str(r.category, 40) || 'Sonstiges',
+                day,
+                startMonth: isValidMonth(r.startMonth) ? r.startMonth : monthKey(todayStr()),
+                // v2 fix items were never booked; we start booking with the next month so
+                // the imported balance (which already contains this month) is not counted twice.
+                lastBooked: v2 ? monthKey(todayStr()) : (isValidMonth(r.lastBooked) ? r.lastBooked : null)
+            };
+        }).filter(Boolean);
+
+        const meds = Array.isArray(raw.medicalBills) ? raw.medicalBills : [];
+        s.medicalBills = meds.map(m => {
+            if (!m || typeof m !== 'object') return null;
+            const amount = num(m.amount, 0, 1e7);
+            if (!amount || !isValidDate(m.date)) return null;
+            return {
+                id: safeId(m.id, 'm'),
+                name: str(m.name) || 'Beleg',
+                amount,
+                date: m.date,
+                category: str(m.category, 40) || 'Sonstiges',
+                status: oneOf(m.status, ['pending', 'submitted', 'refunded'], 'pending'),
+                refundAmount: m.refundAmount === null || m.refundAmount === undefined || m.refundAmount === '' ? null : num(m.refundAmount, 0, 1e7),
+                submittedDate: isValidDate(m.submittedDate) ? m.submittedDate : null,
+                refundedDate: isValidDate(m.refundedDate) ? m.refundedDate : null
+            };
+        }).filter(Boolean);
+
+        // v2 bills marked as refunded never booked money. Book nothing retroactively – just keep status.
+        // For v3 data: make sure every refunded bill has exactly one refund transaction and vice versa.
+        const billIds = new Set(s.medicalBills.map(m => m.id));
+        s.transactions = s.transactions.filter(t => !(t.source.startsWith('medical') && !billIds.has(t.refId)));
+        if ((raw.version || 2) < 3) {
+            s.medicalBills.forEach(m => { if (m.status === 'refunded') m.refundedDate = m.refundedDate || todayStr(); });
+        }
+
+        s.meta.lastBackup = raw.meta && isValidDate(raw.meta.lastBackup) ? raw.meta.lastBackup : null;
+        return s;
+    }
+
+    // =====================================================================
+    // PERSISTENCE + ENCRYPTION (Web Crypto: PBKDF2 + AES-GCM)
+    // =====================================================================
+    const cryptoAvailable = !!(window.crypto && crypto.subtle && window.isSecureContext !== false);
+
+    function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+    function unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+
+    async function deriveKey(pin, salt) {
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+            base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        );
+    }
+    async function encryptState(obj) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, new TextEncoder().encode(JSON.stringify(obj)));
+        return JSON.stringify({ v: 1, salt: secureMeta.salt, iv: b64(iv), data: b64(data) });
+    }
+    async function decryptWithPin(pin, payload) {
+        const key = await deriveKey(pin, unb64(payload.salt));
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(payload.iv) }, key, unb64(payload.data));
+        return { key, obj: JSON.parse(new TextDecoder().decode(plain)) };
+    }
+
+    function persist() {
+        if (!state) return;
+        const snapshot = JSON.parse(JSON.stringify(state));
+        persistChain = persistChain.then(async () => {
+            let ok;
+            if (cryptoKey && secureMeta) {
+                ok = lsSet(STORAGE_SECURE, await encryptState(snapshot));
+                lsRemove(STORAGE_PLAIN);
+            } else {
+                ok = lsSet(STORAGE_PLAIN, JSON.stringify(snapshot));
+            }
+            if (!ok) showToast('Speichern nicht möglich (Browser-Speicher voll oder gesperrt). Bitte Sicherungskopie machen!', 'error');
+        }).catch(err => {
+            console.error(err);
+            showToast('Fehler beim Speichern.', 'error');
+        });
+        return persistChain;
+    }
+
+    function saveState() {
+        persist();
+        renderApp();
+    }
+
+    // =====================================================================
+    // CORE LOGIC
+    // =====================================================================
+
+    // Does a booking change the current balance?
+    //  - booked after the date of the entered balance          -> yes
+    //  - booked on that same day, but entered AFTER the balance -> yes (e.g. today's shopping)
+    //    (automatic fixed items on that day are assumed to be already contained in the balance)
+    //  - earlier, or dated in the future                       -> no
+    function isCountedInBalance(t) {
+        const since = state.profile.balanceDate;
+        if (t.date > todayStr()) return false;
+        if (!since || t.date > since) return true;
+        if (t.date === since) return t.source !== 'recurring' && (t.createdAt || 0) > (state.profile.balanceSetAt || 0);
+        return false;
+    }
+
+    // Current balance = balance the user entered + all bookings counted since then
+    function getCurrentBalance() {
+        let sum = state.profile.balance || 0;
+        for (const t of state.transactions) {
+            if (isCountedInBalance(t)) sum += t.type === 'income' ? t.amount : -t.amount;
+        }
+        return round2(sum);
+    }
+
+    // Books all due monthly fixed items up to today. Returns number of new bookings.
+    function processRecurring() {
+        const today = todayStr();
+        const curMonth = monthKey(today);
+        let count = 0;
+        for (const r of state.recurring) {
+            let m = r.lastBooked ? addMonths(r.lastBooked, 1) : r.startMonth;
+            let guard = 0;
+            while (m <= curMonth && guard++ < 36) {
+                const day = Math.min(r.day, daysInMonth(m));
+                const date = `${m}-${pad2(day)}`;
+                if (date > today) break;
+                state.transactions.push({
+                    id: uid('t'), desc: r.desc, amount: r.amount, type: r.type,
+                    category: r.category, date, source: 'recurring', refId: r.id, createdAt: Date.now()
+                });
+                r.lastBooked = m;
+                count++;
+                m = addMonths(m, 1);
+            }
+        }
+        return count;
+    }
+
+    function getELLimits() {
+        const married = state.profile.civilStatus === 'married';
+        const kids = state.profile.children || 0;
+        return {
+            freeLimit: (married ? 50000 : 30000) + kids * 15000,
+            maxLimit: (married ? 200000 : 100000) + kids * 50000,
+            rate: state.profile.status === 'ahv_el' ? 10 : 15
+        };
+    }
+
+    // Suggestion from the SKOS overview for canton / household. null = not available.
+    function getShSuggestion() {
+        const p = state.profile;
+        const d = SH_TABLE[p.canton];
+        if (!d) return null;
+        const base = p.civilStatus === 'married' ? d.couple : d.single;
+        if (base === null) return null;
+        const kids = p.children || 0;
+        if (kids > 0 && d.child === null) return null;
+        let total = base + kids * (d.child || 0);
+        if (d.max) total = Math.min(total, d.max);
+        return total;
+    }
+    // The user's own amount (from the Sozialdienst) always wins over the suggestion.
+    function getShFreibetrag() {
+        return state.profile.shFreibetrag ?? getShSuggestion();
+    }
+
+    function monthTransactions(mk) {
+        return state.transactions.filter(t => monthKey(t.date) === mk);
+    }
+
+    // =====================================================================
+    // MEDICAL BILL STATUS (the click-to-toggle feature)
+    // =====================================================================
+    const MED_NEXT = { pending: 'submitted', submitted: 'refunded', refunded: 'pending' };
+
+    function removeRefundTx(bill) {
+        const before = state.transactions.length;
+        state.transactions = state.transactions.filter(t => !(t.source === 'medical-refund' && t.refId === bill.id));
+        return before !== state.transactions.length;
+    }
+
+    function setMedicalStatus(bill, newStatus) {
+        const old = bill.status;
+        if (old === newStatus) {
+            // keep refund booking amount in sync if the amount was edited
+            if (newStatus === 'refunded') {
+                const tx = state.transactions.find(t => t.source === 'medical-refund' && t.refId === bill.id);
+                const amt = bill.refundAmount ?? bill.amount;
+                if (tx) { tx.amount = amt; tx.desc = `Rückerstattung: ${bill.name}`; }
+            }
+            return null;
+        }
+        bill.status = newStatus;
+        let msg = null;
+        if (newStatus === 'submitted') {
+            bill.submittedDate = bill.submittedDate || todayStr();
+        }
+        if (newStatus === 'refunded') {
+            const amt = bill.refundAmount ?? bill.amount;
+            bill.refundedDate = todayStr();
+            removeRefundTx(bill);
+            if (amt > 0) {
+                state.transactions.push({
+                    id: uid('t'), desc: `Rückerstattung: ${bill.name}`, amount: amt, type: 'income',
+                    category: 'Rückerstattung', date: bill.refundedDate, source: 'medical-refund', refId: bill.id, createdAt: Date.now()
+                });
+            }
+            msg = `${formatCHF(amt)} wurden deinem Konto gutgeschrieben.`;
+        }
+        if (old === 'refunded' && newStatus !== 'refunded') {
+            const amt = bill.refundAmount ?? bill.amount;
+            if (removeRefundTx(bill)) msg = `Rückerstattung von ${formatCHF(amt)} wurde wieder vom Konto abgezogen.`;
+            bill.refundedDate = null;
+        }
+        if (newStatus === 'pending') bill.submittedDate = null;
+        return msg;
+    }
+
+    function cycleMedicalStatus(id) {
+        const bill = state.medicalBills.find(m => m.id === id);
+        if (!bill) return;
+        const msg = setMedicalStatus(bill, MED_NEXT[bill.status] || 'pending');
+        saveState();
+        const labels = { pending: 'Offen', submitted: 'Eingereicht', refunded: 'Rückerstattet' };
+        showToast(`Status: ${labels[bill.status]}${msg ? ' – ' + msg : ''}`, bill.status === 'refunded' ? 'success' : 'info');
+    }
+
+    function getDeadlineInfo(bill) {
+        if (!isELStatus(state.profile.status) || bill.status !== 'pending') return null;
+        const deadline = addMonthsToDate(bill.date, EL_DEADLINE_MONTHS);
+        const left = daysBetween(todayStr(), deadline);
+        return { deadline, left };
+    }
+
+    // =====================================================================
+    // NAVIGATION
+    // =====================================================================
+    function switchTab(tabId) {
+        activeTab = tabId;
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        const target = document.getElementById('tab-' + tabId);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+            btn.classList.add('text-slate-400', 'hover:text-slate-200');
+        });
+        const dTab = document.getElementById('dtab-' + tabId);
+        if (dTab) {
+            dTab.classList.remove('text-slate-400', 'hover:text-slate-200');
+            dTab.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+        }
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+            btn.classList.remove('text-emerald-400');
+            btn.classList.add('text-slate-500');
+        });
+        const mTab = document.getElementById('mtab-' + tabId);
+        if (mTab) {
+            mTab.classList.remove('text-slate-500');
+            mTab.classList.add('text-emerald-400');
+        }
+        const showMonthNav = ['dashboard', 'transactions', 'analytics'].includes(tabId);
+        document.getElementById('monthNav').classList.toggle('hidden', !showMonthNav);
+        if (tabId === 'analytics') renderAnalyticsCharts();
+        window.scrollTo({ top: 0 });
+    }
+
+    function shiftMonth(n) {
+        const next = addMonths(selectedMonth, n);
+        if (next > monthKey(todayStr())) return;
+        selectedMonth = next;
+        renderApp();
+    }
+    function goToCurrentMonth() { selectedMonth = monthKey(todayStr()); renderApp(); }
+
+    // =====================================================================
+    // RENDERING
+    // =====================================================================
+    function renderApp() {
+        if (!state) return;
+        renderMonthNav();
+        updateHeaderAndProfileControls();
+        renderHeroAlert();
+        renderNotices();
+        renderDashboard();
+        renderTransactionsTab();
+        renderRecurringTab();
+        renderMedicalTab();
+        renderSettingsTab();
+        if (activeTab === 'analytics') renderAnalyticsCharts();
+    }
+
+    function renderMonthNav() {
+        const cur = monthKey(todayStr());
+        document.getElementById('monthLabel').textContent = formatMonth(selectedMonth);
+        document.getElementById('monthTodayBtn').classList.toggle('hidden', selectedMonth === cur);
+        const nextBtn = document.getElementById('monthNextBtn');
+        nextBtn.disabled = selectedMonth >= cur;
+        nextBtn.classList.toggle('opacity-30', selectedMonth >= cur);
+    }
+
+    function updateHeaderAndProfileControls() {
+        const p = state.profile;
+        document.getElementById('profileCanton').value = p.canton;
+        document.getElementById('profileStatus').value = p.status;
+        document.getElementById('profileCivilStatus').value = p.civilStatus;
+        document.getElementById('profileChildren').value = String(p.children || 0);
+        const shInput = document.getElementById('profileShFreibetrag');
+        if (document.activeElement !== shInput) shInput.value = p.shFreibetrag ?? '';
+        const sugg = getShSuggestion();
+        shInput.placeholder = sugg !== null ? `leer lassen = ${formatCHF(sugg)} (Kanton ${p.canton})` : 'Betrag eintragen';
+        document.getElementById('shFreibetragWrap').classList.toggle('hidden', p.status !== 'sozialhilfe');
+
+        document.getElementById('headerCantonBadge').textContent = `Kanton ${p.canton} • ${STATUS_LABELS[p.status] || ''}`;
+        document.getElementById('headerLockBtn').classList.toggle('hidden', !cryptoKey);
+
+        const info = document.getElementById('profileFreibetragInfo');
+        if (p.status === 'sozialhilfe') {
+            const fb = getShFreibetrag();
+            const sug = getShSuggestion();
+            const d = SH_TABLE[p.canton] || {};
+            const own = p.shFreibetrag !== null;
+            const source = own ? 'Eigener Betrag (laut deinem Sozialdienst).'
+                : `Wert für Kanton ${p.canton} aus der Übersicht der SKOS (${SH_SOURCE}). Einzelne Gemeinden können abweichen – frag im Zweifel deinen Sozialdienst.`;
+            info.innerHTML = fb === null
+                ? `<div class="font-bold text-amber-400">Für deine Situation fehlt ein Wert</div>
+                   <p class="text-slate-400">${esc(d.note || '')} Frag deinen Sozialdienst nach deinem Vermögensfreibetrag und trag ihn oben ein.</p>`
+                : `<div class="font-bold text-amber-400">Dein Vermögensfreibetrag: ${formatCHF(fb)}</div>
+                   <p class="text-slate-400">${source}${!own && d.note ? ' ' + esc(d.note) : ''}</p>
+                   ${own && sug !== null && sug !== fb ? `<p class="text-slate-500">Zum Vergleich, SKOS-Übersicht für Kanton ${p.canton}: ${formatCHF(sug)}</p>` : ''}
+                   <p class="text-slate-400">Liegt dein Vermögen darüber, bekommst du in der Regel keine Sozialhilfe, bis es aufgebraucht ist. Vermögensänderungen immer dem Sozialdienst melden.</p>`;
+        } else if (isELStatus(p.status)) {
+            const el = getELLimits();
+            info.innerHTML = `
+                <div class="font-bold text-emerald-400">EL-Freibetrag: ${formatCHF(el.freeLimit)}</div>
+                <p class="text-slate-400">Bis zu diesem Betrag wird kein Vermögen angerechnet. Darüber wird pro Jahr 1/${el.rate} als Einnahme angerechnet. Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein EL-Anspruch (selbst bewohntes Wohneigentum zählt nicht mit).</p>`;
+        } else {
+            info.innerHTML = `<div class="font-bold text-indigo-300">Budget-Modus</div>
+                <p class="text-slate-400">Ohne EL oder Sozialhilfe zeigt die App keine Vermögensgrenzen an. Alle Budget-Funktionen stehen dir voll zur Verfügung.</p>`;
+        }
+    }
+
+    function updateProfileSettings() {
+        const p = state.profile;
+        p.status = document.getElementById('profileStatus').value;
+        p.canton = document.getElementById('profileCanton').value;
+        p.civilStatus = document.getElementById('profileCivilStatus').value;
+        p.children = parseInt(document.getElementById('profileChildren').value, 10) || 0;
+        const fbRaw = document.getElementById('profileShFreibetrag').value;
+        p.shFreibetrag = fbRaw === '' ? null : Math.max(0, parseAmount(fbRaw) || 0);
+        saveState();
+    }
+
+    function renderHeroAlert() {
+        const container = document.getElementById('heroAlertBox');
+        const p = state.profile;
+        const wealth = getCurrentBalance();
+        let title = '', message = '', bg = '', icon = '';
+
+        if (p.status === 'sozialhilfe') {
+            const limit = getShFreibetrag();
+            if (limit === null) {
+                bg = 'bg-slate-900 border-amber-800/70';
+                icon = '<i class="fa-solid fa-circle-question text-amber-400 text-2xl"></i>';
+                title = 'Vermögensfreibetrag fehlt';
+                message = `Für deinen Kanton und Haushalt gibt es keinen offiziellen Wert. Frag deinen Sozialdienst und trag den Betrag im <button onclick="openProfileModal()" class="underline font-semibold text-amber-300">Profil</button> ein. Dann warnt dich die App rechtzeitig.`;
+            } else if (wealth > limit) {
+                bg = 'bg-rose-950/80 border-rose-800';
+                icon = '<i class="fa-solid fa-triangle-exclamation text-rose-400 text-2xl"></i>';
+                title = `Achtung: Freibetrag überschritten (${formatCHF(wealth)} von ${formatCHF(limit)})`;
+                message = 'Dein Vermögen liegt über deinem Freibetrag. <strong>Melde das deinem Sozialdienst.</strong> Sonst drohen Rückforderungen oder Kürzungen.';
+            } else if (wealth >= limit * 0.8) {
+                bg = 'bg-amber-950/80 border-amber-800';
+                icon = '<i class="fa-solid fa-circle-exclamation text-amber-400 text-2xl"></i>';
+                title = `Du näherst dich deinem Freibetrag (${formatCHF(wealth)} von ${formatCHF(limit)})`;
+                message = 'Denke daran: Erbschaften, Geschenke in Geld, Verkäufe oder ein Autokauf müssen dem Sozialdienst sofort gemeldet werden.';
+            } else {
+                bg = 'bg-emerald-950/60 border-emerald-800';
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400 text-2xl"></i>';
+                title = 'Sozialhilfe: Alles im grünen Bereich';
+                message = `Dein Vermögen (${formatCHF(wealth)}) liegt unter deinem Freibetrag von ${formatCHF(limit)}. Krankheitskosten (Selbstbehalt, Zahnarzt) beim Sozialdienst einreichen.`;
+            }
+        } else if (isELStatus(p.status)) {
+            const el = getELLimits();
+            if (wealth >= el.maxLimit) {
+                bg = 'bg-rose-950/80 border-rose-800';
+                icon = '<i class="fa-solid fa-ban text-rose-400 text-2xl"></i>';
+                title = `Achtung: EL-Vermögensschwelle erreicht (${formatCHF(wealth)})`;
+                message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein Anspruch auf EL (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
+            } else if (wealth <= el.freeLimit) {
+                bg = 'bg-emerald-950/60 border-emerald-800';
+                icon = '<i class="fa-solid fa-shield-halved text-emerald-400 text-2xl"></i>';
+                title = 'EL: Kein Vermögen angerechnet';
+                message = `Dein Vermögen liegt unter dem Freibetrag von ${formatCHF(el.freeLimit)}. Krankheitskosten innert 15 Monaten bei der EL-Stelle einreichen!`;
+            } else {
+                const yearly = (wealth - el.freeLimit) / el.rate;
+                bg = 'bg-indigo-950/80 border-indigo-800';
+                icon = '<i class="fa-solid fa-circle-info text-indigo-400 text-2xl"></i>';
+                title = `EL: Vermögen wird teilweise angerechnet (${formatCHF(wealth)})`;
+                message = `Über dem Freibetrag von ${formatCHF(el.freeLimit)} rechnet die EL-Stelle pro Jahr 1/${el.rate} als Einnahme an – bei dir ca. ${formatCHF(yearly)} pro Jahr (vereinfachte Schätzung). Grössere Veränderungen deines Vermögens melden.`;
+            }
+        } else {
+            container.classList.add('hidden');
+            return;
+        }
+        container.className = `mb-4 rounded-2xl p-4 md:p-5 border shadow-xl relative overflow-hidden ${bg}`;
+        container.innerHTML = `
+            <div class="flex items-start space-x-3.5">
+                <div class="mt-0.5 shrink-0">${icon}</div>
+                <div class="space-y-1">
+                    <h2 class="font-bold text-sm md:text-base text-white tracking-tight">${title}</h2>
+                    <p class="text-xs text-slate-300 leading-relaxed">${message}</p>
+                </div>
+            </div>`;
+    }
+
+    function renderNotices() {
+        const box = document.getElementById('noticeBox');
+        const items = [];
+        // EL deadlines
+        if (isELStatus(state.profile.status)) {
+            const urgent = state.medicalBills.map(m => ({ m, d: getDeadlineInfo(m) })).filter(x => x.d && x.d.left <= 60);
+            const expired = urgent.filter(x => x.d.left < 0);
+            const soon = urgent.filter(x => x.d.left >= 0);
+            if (expired.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${expired.length} Beleg(e) älter als 15 Monate – Frist wahrscheinlich abgelaufen. Trotzdem bei der EL-Stelle nachfragen.`, tab: 'medical' });
+            if (soon.length) items.push({ kind: 'amber', icon: 'fa-hourglass-half', text: `${soon.length} Beleg(e) müssen bald eingereicht werden (nächste Frist: ${formatDate(soon.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
+        }
+        const openBills = state.medicalBills.filter(m => m.status === 'pending');
+        if (openBills.length && state.profile.status !== 'angestellt') {
+            const total = openBills.reduce((s, m) => s + m.amount, 0);
+            items.push({ kind: 'slate', icon: 'fa-file-medical', text: `${openBills.length} offene(r) Beleg(e) über ${formatCHF(total)} noch nicht eingereicht.`, tab: 'medical' });
+        }
+        // backup reminder
+        const lb = state.meta.lastBackup;
+        if ((state.transactions.length > 10) && (!lb || daysBetween(lb, todayStr()) > 30)) {
+            items.push({ kind: 'slate', icon: 'fa-floppy-disk', text: lb ? `Letzte Sicherungskopie vor ${daysBetween(lb, todayStr())} Tagen – Zeit für eine neue.` : 'Du hast noch keine Sicherungskopie gemacht.', tab: 'settings' });
+        }
+        const colors = {
+            rose: 'bg-rose-950/50 border-rose-800/70 text-rose-200',
+            amber: 'bg-amber-950/50 border-amber-800/70 text-amber-200',
+            slate: 'bg-slate-900 border-slate-800 text-slate-300'
+        };
+        box.innerHTML = items.map(i => `
+            <button onclick="switchTab('${i.tab}')" class="w-full text-left flex items-center gap-3 border rounded-xl px-3.5 py-2.5 text-xs ${colors[i.kind]}">
+                <i class="fa-solid ${i.icon} shrink-0"></i><span class="flex-1">${esc(i.text)}</span><i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
+            </button>`).join('');
+    }
+
+    function txRow(t, compact = false) {
+        const inc = t.type === 'income';
+        const badge = t.source === 'recurring' ? '<span class="text-[9px] bg-indigo-950 text-indigo-300 border border-indigo-800 px-1 rounded">Fix</span>'
+            : t.source === 'medical-refund' ? '<span class="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-1 rounded">Beleg</span>'
+            : t.source === 'medical-payment' ? '<span class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-1 rounded">Beleg</span>' : '';
+        const notCounted = !isCountedInBalance(t)
+            ? `<span class="text-[9px] text-slate-500" title="Liegt vor deinem letzten Kontostand oder in der Zukunft und verändert den Kontostand nicht">${t.date > todayStr() ? 'geplant' : 'vor Kontostand'}</span>` : '';
+        return `
+            <button onclick="openTransactionModal('${t.type}', '${esc(t.id)}')" class="w-full text-left ${compact ? 'p-2.5 bg-slate-950/60 border-slate-800/80' : 'p-3.5 bg-slate-900 border-slate-800'} border rounded-xl flex items-center justify-between gap-3 hover:border-slate-600 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-sm ${inc ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'}">
+                        <i class="fa-solid ${inc ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-xs text-white truncate">${esc(t.desc)}</div>
+                        <div class="text-[10px] text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span class="bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">${esc(t.category)}</span>
+                            <span>${formatDate(t.date)}</span>${badge}${notCounted}
+                        </div>
+                    </div>
+                </div>
+                <div class="font-extrabold text-sm shrink-0 ${inc ? 'text-emerald-400' : 'text-rose-400'}">${inc ? '+' : '-'}${formatCHF(t.amount)}</div>
+            </button>`;
+    }
+
+    function sortTx(list) {
+        return [...list].sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
+    }
+
+    function renderDashboard() {
+        const list = monthTransactions(selectedMonth);
+        const sum = (arr) => round2(arr.reduce((s, t) => s + t.amount, 0));
+        const income = list.filter(t => t.type === 'income');
+        const expense = list.filter(t => t.type === 'expense');
+        const totalIncome = sum(income), totalExpense = sum(expense);
+        const fixIncome = sum(income.filter(t => t.source === 'recurring'));
+        const fixExpense = sum(expense.filter(t => t.source === 'recurring'));
+        const net = round2(totalIncome - totalExpense);
+
+        document.getElementById('dashWealthDisplay').textContent = formatCHF(getCurrentBalance());
+        document.getElementById('dashWealthSubtitle').textContent = state.profile.balanceDate
+            ? `Eingetragen am ${formatDate(state.profile.balanceDate)} + Buchungen seither` : 'Summe aller Buchungen';
+        document.getElementById('dashIncomeDisplay').textContent = '+' + formatCHF(totalIncome);
+        document.getElementById('dashExpenseDisplay').textContent = '-' + formatCHF(totalExpense);
+        document.getElementById('dashFixIncomeVal').textContent = formatCHF(fixIncome);
+        document.getElementById('dashFixExpenseVal').textContent = formatCHF(fixExpense);
+
+        const netEl = document.getElementById('dashNetBalance');
+        const iconEl = document.getElementById('monthlyResultIcon');
+        const pos = net >= 0;
+        netEl.textContent = (pos ? '+' : '') + formatCHF(net);
+        netEl.className = `text-xl font-extrabold tracking-tight ${pos ? 'text-emerald-400' : 'text-rose-400'}`;
+        iconEl.className = `w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-xl font-bold border ${pos ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-rose-950 text-rose-400 border-rose-800'}`;
+
+        const recent = document.getElementById('dashRecentTransactions');
+        let html = '';
+        // upcoming fixed items this month (only in current month)
+        if (selectedMonth === monthKey(todayStr())) {
+            const upcoming = state.recurring.filter(r => (!r.lastBooked || r.lastBooked < selectedMonth) && r.startMonth <= selectedMonth);
+            if (upcoming.length) {
+                html += `<div class="text-[11px] text-slate-400 bg-slate-950/60 border border-dashed border-slate-700 rounded-xl p-2.5">
+                    <div class="font-semibold text-slate-300 mb-1"><i class="fa-regular fa-calendar mr-1"></i> Diesen Monat noch fällig</div>
+                    ${upcoming.sort((a, b) => a.day - b.day).map(r => `<div class="flex justify-between"><span>${pad2(Math.min(r.day, daysInMonth(selectedMonth)))}. – ${esc(r.desc)}</span><span class="${r.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">${r.type === 'income' ? '+' : '-'}${formatCHF(r.amount)}</span></div>`).join('')}
+                </div>`;
+            }
+        }
+        if (!list.length) {
+            html += `<div class="text-center py-4 text-slate-500 text-xs">Keine Buchungen in diesem Monat.</div>`;
+        } else {
+            html += sortTx(list).slice(0, 5).map(t => txRow(t, true)).join('');
+        }
+        recent.innerHTML = html;
+    }
+
+    function filterTransactions(type) {
+        activeFilter = type;
+        renderTransactionsTab();
+    }
+
+    function renderTransactionsTab() {
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            const active = btn.id === 'filter-' + activeFilter;
+            btn.className = `filter-btn px-3 py-1.5 rounded-xl font-medium whitespace-nowrap ${active ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`;
+        });
+        const container = document.getElementById('transactionsList');
+        let list = monthTransactions(selectedMonth);
+        if (activeFilter !== 'all') list = list.filter(t => t.type === activeFilter);
+        container.innerHTML = list.length
+            ? sortTx(list).map(t => txRow(t)).join('')
+            : `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-500 text-xs">Keine Buchungen in ${formatMonth(selectedMonth)}.</div>`;
+    }
+
+    function renderRecurringTab() {
+        const row = (r) => `
+            <button onclick="openRecurringModal('${esc(r.id)}')" class="w-full text-left bg-slate-950 border border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs hover:border-slate-600 transition">
+                <div class="min-w-0">
+                    <div class="font-bold text-white truncate">${esc(r.desc)}</div>
+                    <div class="text-[10px] text-slate-400">${esc(r.category)} • jeweils am ${r.day}.${r.startMonth > monthKey(todayStr()) ? ' • ab ' + formatMonth(r.startMonth) : ''}</div>
+                </div>
+                <span class="font-extrabold shrink-0 ${r.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">${r.type === 'income' ? '+' : '-'}${formatCHF(r.amount)}</span>
+            </button>`;
+        const inc = state.recurring.filter(r => r.type === 'income').sort((a, b) => a.day - b.day);
+        const exp = state.recurring.filter(r => r.type === 'expense').sort((a, b) => a.day - b.day);
+        document.getElementById('recurringIncomeList').innerHTML = inc.length ? inc.map(row).join('') : `<div class="text-slate-500 text-xs italic py-2">Noch keine festen Einnahmen.</div>`;
+        document.getElementById('recurringExpenseList').innerHTML = exp.length ? exp.map(row).join('') : `<div class="text-slate-500 text-xs italic py-2">Noch keine festen Ausgaben.</div>`;
+        const sum = arr => arr.reduce((s, r) => s + r.amount, 0);
+        document.getElementById('recIncomeTotal').textContent = inc.length ? formatCHF(sum(inc)) : '';
+        document.getElementById('recExpenseTotal').textContent = exp.length ? formatCHF(sum(exp)) : '';
+    }
+
+    function renderMedicalTab() {
+        const bills = state.medicalBills;
+        const sumBy = st => bills.filter(m => m.status === st).reduce((s, m) => s + (st === 'refunded' ? (m.refundAmount ?? m.amount) : m.amount), 0);
+        document.getElementById('medPendingAmount').textContent = formatCHF(sumBy('pending'));
+        document.getElementById('medSubmittedAmount').textContent = formatCHF(sumBy('submitted'));
+        document.getElementById('medRefundedAmount').textContent = formatCHF(sumBy('refunded'));
+
+        const st = state.profile.status;
+        const where = st === 'sozialhilfe' ? 'Sozialdienst' : isELStatus(st) ? 'EL-Stelle' : 'Krankenkasse';
+        document.getElementById('medTabSubtitle').textContent = st === 'sozialhilfe'
+            ? 'Sammle Selbstbehalte und Arztkosten, die der Sozialdienst übernimmt.'
+            : isELStatus(st)
+                ? 'Sammle Selbstbehalte, Franchise und Zahnarztrechnungen für die EL-Stelle. Frist: 15 Monate ab Rechnungsdatum.'
+                : 'Behalte den Überblick über Rechnungen und Rückerstattungen der Krankenkasse.';
+
+        const container = document.getElementById('medicalList');
+        if (!bills.length) {
+            container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-500 text-xs">Noch keine Belege erfasst.</div>`;
+            return;
+        }
+        const badge = {
+            pending: '<span class="bg-amber-950 text-amber-400 border border-amber-800"><i class="fa-regular fa-circle mr-1"></i>Offen</span>',
+            submitted: `<span class="bg-indigo-950 text-indigo-300 border border-indigo-800"><i class="fa-solid fa-paper-plane mr-1"></i>Eingereicht (${where})</span>`,
+            refunded: '<span class="bg-emerald-950 text-emerald-400 border border-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Rückerstattet</span>'
+        };
+        const order = { pending: 0, submitted: 1, refunded: 2 };
+        const sorted = [...bills].sort((a, b) => order[a.status] - order[b.status] || b.date.localeCompare(a.date));
+        container.innerHTML = sorted.map(m => {
+            const dl = getDeadlineInfo(m);
+            let dlHtml = '';
+            if (dl) {
+                const cls = dl.left < 0 ? 'text-rose-400' : dl.left <= 60 ? 'text-amber-400' : 'text-slate-500';
+                const txt = dl.left < 0 ? `Frist abgelaufen am ${formatDate(dl.deadline)}` : `Einreichen bis ${formatDate(dl.deadline)} (noch ${dl.left} Tage)`;
+                dlHtml = `<div class="text-[10px] mt-1 ${cls}"><i class="fa-solid fa-hourglass-half mr-1"></i>${txt}</div>`;
+            }
+            const extra = m.status === 'submitted' && m.submittedDate ? `<div class="text-[10px] text-slate-500 mt-1">eingereicht am ${formatDate(m.submittedDate)}</div>`
+                : m.status === 'refunded' && m.refundedDate ? `<div class="text-[10px] text-emerald-500/80 mt-1">+${formatCHF(m.refundAmount ?? m.amount)} am ${formatDate(m.refundedDate)} gutgeschrieben</div>` : '';
+            return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-start justify-between gap-3 shadow-sm">
+                <div class="min-w-0">
+                    <div class="font-bold text-xs text-white truncate">${esc(m.name)}</div>
+                    <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-1"><span>${esc(m.category)}</span><span>•</span><span>${formatDate(m.date)}</span></div>
+                    <button onclick="cycleMedicalStatus('${esc(m.id)}')" title="Tippen, um den Status zu ändern" class="mt-2 [&>span]:px-2 [&>span]:py-1 [&>span]:rounded-lg [&>span]:text-[10px] [&>span]:font-bold [&>span]:inline-flex [&>span]:items-center hover:opacity-80 active:scale-95 transition">
+                        ${badge[m.status]}
+                    </button>
+                    ${dlHtml}${extra}
+                </div>
+                <div class="flex flex-col items-end gap-2 shrink-0">
+                    <div class="font-extrabold text-sm text-white">${formatCHF(m.amount)}</div>
+                    <button onclick="openMedicalModal('${esc(m.id)}')" class="text-slate-500 hover:text-slate-200 p-1" title="Bearbeiten"><i class="fa-solid fa-pen text-xs"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderSettingsTab() {
+        const box = document.getElementById('pinStatusBox');
+        if (!cryptoAvailable) {
+            box.innerHTML = `<p class="text-[11px] text-amber-300">PIN-Verschlüsselung ist in diesem Browser nicht verfügbar (nur über https oder als lokale Datei möglich).</p>`;
+        } else if (cryptoKey) {
+            box.innerHTML = `
+                <span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock"></i> PIN aktiv – Daten sind verschlüsselt. Die App sperrt sich nach 5 Minuten im Hintergrund.</span>
+                <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">PIN ändern</button>
+                <button onclick="removePin()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">PIN entfernen</button>
+                <button onclick="lockApp()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium">Jetzt sperren</button>`;
+        } else {
+            box.innerHTML = `
+                <span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock-open"></i> Keine PIN – wer dein Gerät hat, kann deine Zahlen sehen.</span>
+                <button onclick="openPinModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">PIN einrichten</button>`;
+        }
+        const lb = state.meta.lastBackup;
+        document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherungskopie: ${formatDate(lb)}` : 'Noch keine Sicherungskopie gespeichert.';
+    }
+
+    function renderAnalyticsCharts() {
+        if (typeof Chart === 'undefined') return;
+        const pieCtx = document.getElementById('categoryPieChart');
+        const barCtx = document.getElementById('incomeExpenseBarChart');
+        const palette = ['#f43f5e', '#6366f1', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#14b8a6', '#a855f7', '#eab308', '#64748b'];
+
+        const catMap = {};
+        monthTransactions(selectedMonth).filter(t => t.type === 'expense').forEach(t => {
+            catMap[t.category] = round2((catMap[t.category] || 0) + t.amount);
+        });
+        const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+        const total = entries.reduce((s, e) => s + e[1], 0);
+
+        if (categoryChartObj) categoryChartObj.destroy();
+        categoryChartObj = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: entries.length ? entries.map(e => e[0]) : ['Keine Ausgaben'],
+                datasets: [{ data: entries.length ? entries.map(e => e[1]) : [1], backgroundColor: entries.length ? palette : ['#1e293b'], borderColor: '#0f172a', borderWidth: entries.length > 1 ? 2 : 0 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } },
+                    tooltip: { enabled: entries.length > 0, callbacks: { label: c => ` ${c.label}: ${formatCHF(c.raw)}` } }
+                }
+            }
+        });
+
+        document.getElementById('categoryTable').innerHTML = entries.length ? entries.map(([cat, val], i) => `
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${palette[i % palette.length]}"></span>
+                <span class="flex-1 text-slate-300">${esc(cat)}</span>
+                <span class="text-slate-500 w-10 text-right">${total ? Math.round(val / total * 100) : 0}%</span>
+                <span class="text-white font-semibold w-28 text-right">${formatCHF(val)}</span>
+            </div>`).join('') : '<div class="text-slate-500">Keine Ausgaben in diesem Monat.</div>';
+
+        const months = [];
+        for (let i = 5; i >= 0; i--) months.push(addMonths(selectedMonth, -i));
+        const incomeData = months.map(m => round2(monthTransactions(m).filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0)));
+        const expenseData = months.map(m => round2(monthTransactions(m).filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0)));
+
+        if (barChartObj) barChartObj.destroy();
+        barChartObj = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: months.map(m => MONTH_NAMES[Number(m.slice(5)) - 1].slice(0, 3)),
+                datasets: [
+                    { label: 'Einnahmen', data: incomeData, backgroundColor: '#10b981', borderRadius: 4 },
+                    { label: 'Ausgaben', data: expenseData, backgroundColor: '#f43f5e', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' }, beginAtZero: true }
+                },
+                plugins: {
+                    legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } },
+                    tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${formatCHF(c.raw)}` } }
+                }
+            }
+        });
+    }
+
+    // =====================================================================
+    // MODALS & FORMS
+    // =====================================================================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) { document.getElementById('confirmCancel').click(); return; }
+        document.querySelectorAll('.modal:not(.hidden)').forEach(m => { if (m.id !== 'profileModal' || !firstRunMode) m.classList.add('hidden'); });
+    });
+
+    // ---- Transactions ----
+    function openTransactionModal(type = 'expense', id = null) {
+        const tx = id ? state.transactions.find(t => t.id === id) : null;
+        if (tx) type = tx.type;
+        document.getElementById('txId').value = tx ? tx.id : '';
+        document.getElementById('txType').value = type;
+        document.getElementById('txModalTitle').textContent = tx ? (type === 'expense' ? 'Ausgabe bearbeiten' : 'Einnahme bearbeiten') : (type === 'expense' ? 'Neue Ausgabe' : 'Neue Einnahme');
+        document.getElementById('txDesc').value = tx ? tx.desc : '';
+        document.getElementById('txAmount').value = tx ? tx.amount : '';
+        document.getElementById('txDate').value = tx ? tx.date : todayStr();
+        const catSelect = document.getElementById('txCategory');
+        const cats = [...CATEGORIES[type]];
+        if (tx && !cats.includes(tx.category)) cats.push(tx.category);
+        catSelect.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        if (tx) catSelect.value = tx.category;
+        document.getElementById('txDeleteBtn').classList.toggle('hidden', !tx);
+
+        const hint = document.getElementById('txHint');
+        const isMedical = tx && tx.source.startsWith('medical');
+        hint.classList.toggle('hidden', !(tx && (tx.source === 'recurring' || isMedical)));
+        if (tx && tx.source === 'recurring') hint.textContent = 'Automatische Buchung eines Fixpostens. Änderungen gelten nur für diese eine Buchung.';
+        if (isMedical) hint.textContent = 'Diese Buchung gehört zu einem Krankheitsbeleg. Ändere sie am besten direkt beim Beleg.';
+        openModal('txModal');
+        if (!tx) setTimeout(() => document.getElementById('txDesc').focus(), 50);
+    }
+
+    function saveTransaction(e) {
+        e.preventDefault();
+        const id = document.getElementById('txId').value;
+        const type = document.getElementById('txType').value;
+        const desc = document.getElementById('txDesc').value.trim().slice(0, 80);
+        const amount = parseAmount(document.getElementById('txAmount').value);
+        const date = document.getElementById('txDate').value;
+        const category = document.getElementById('txCategory').value;
+        if (!desc || !(amount > 0) || !isValidDate(date)) { showToast('Bitte Beschreibung, Betrag und Datum prüfen.', 'warn'); return; }
+        if (id) {
+            const tx = state.transactions.find(t => t.id === id);
+            if (tx) Object.assign(tx, { desc, amount, date, category });
+        } else {
+            state.transactions.push({ id: uid('t'), desc, amount, type, category, date, source: 'manual', refId: null, createdAt: Date.now() });
+            selectedMonth = monthKey(date) <= monthKey(todayStr()) ? monthKey(date) : selectedMonth;
+        }
+        closeModal('txModal');
+        saveState();
+        const saved = id ? state.transactions.find(t => t.id === id) : state.transactions[state.transactions.length - 1];
+        if (saved && !isCountedInBalance(saved) && saved.date <= todayStr()) showToast('Gespeichert. Hinweis: Das Datum liegt vor deinem letzten Kontostand und verändert ihn deshalb nicht.', 'warn');
+        else showToast('Gespeichert.', 'success');
+        maybeReportHint(type, category, amount);
+    }
+
+    // Gentle reminder about reporting obligations for income that may be relevant
+    function maybeReportHint(type, category, amount) {
+        const st = state.profile.status;
+        if (type !== 'income' || st === 'angestellt' || st === 'iv' || st === 'ahv') return;
+        if (['Geschenk', 'Verkauf', 'Lohn', 'Sonstiges'].includes(category)) {
+            const where = st === 'sozialhilfe' ? 'deinem Sozialdienst' : 'deiner EL-Stelle';
+            setTimeout(() => showToast(`Erinnerung: Einnahmen wie «${category}» musst du ${where} melden.`, 'warn'), 1800);
+        }
+    }
+
+    async function deleteTransactionFromModal() {
+        const id = document.getElementById('txId').value;
+        const tx = state.transactions.find(t => t.id === id);
+        if (!tx) return;
+        const ok = await showConfirm('Buchung löschen?', `«${tx.desc}» über ${formatCHF(tx.amount)} wird gelöscht.`, 'Löschen', true);
+        if (!ok) return;
+        if (tx.source === 'medical-refund') {
+            const bill = state.medicalBills.find(m => m.id === tx.refId);
+            if (bill) { bill.status = 'submitted'; bill.refundedDate = null; }
+        }
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        closeModal('txModal');
+        saveState();
+        showToast('Buchung gelöscht.');
+    }
+
+    // ---- Recurring ----
+    function fillRecurringCategories(selected) {
+        const type = document.getElementById('recType').value;
+        const cats = [...CATEGORIES[type]];
+        if (selected && !cats.includes(selected)) cats.push(selected);
+        const sel = document.getElementById('recCategory');
+        sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        if (selected) sel.value = selected;
+    }
+
+    function openRecurringModal(id = null) {
+        const r = id ? state.recurring.find(x => x.id === id) : null;
+        document.getElementById('recId').value = r ? r.id : '';
+        document.getElementById('recModalTitle').textContent = r ? 'Fixposten bearbeiten' : 'Neuer Fixposten';
+        document.getElementById('recType').value = r ? r.type : 'income';
+        document.getElementById('recType').disabled = !!r;
+        document.getElementById('recDesc').value = r ? r.desc : '';
+        document.getElementById('recAmount').value = r ? r.amount : '';
+        fillRecurringCategories(r ? r.category : null);
+        const daySel = document.getElementById('recDay');
+        daySel.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}.${i >= 28 ? ' (oder Monatsende)' : ''}</option>`).join('');
+        daySel.value = String(r ? r.day : 1);
+        const start = document.getElementById('recStart');
+        const cur = monthKey(todayStr());
+        start.min = addMonths(cur, -12);
+        start.max = addMonths(cur, 12);
+        start.value = r ? r.startMonth : cur;
+        document.getElementById('recStartWrap').classList.toggle('hidden', !!r);
+        document.getElementById('recDeleteBtn').classList.toggle('hidden', !r);
+        document.getElementById('recHint').classList.add('hidden');
+        openModal('recModal');
+    }
+
+    function saveRecurring(e) {
+        e.preventDefault();
+        const id = document.getElementById('recId').value;
+        const type = document.getElementById('recType').value;
+        const desc = document.getElementById('recDesc').value.trim().slice(0, 80);
+        const amount = parseAmount(document.getElementById('recAmount').value);
+        const category = document.getElementById('recCategory').value;
+        const day = parseInt(document.getElementById('recDay').value, 10) || 1;
+        let startMonth = document.getElementById('recStart').value;
+        if (!desc || !(amount > 0)) { showToast('Bitte Bezeichnung und Betrag prüfen.', 'warn'); return; }
+
+        let amountChanged = false;
+        if (id) {
+            const r = state.recurring.find(x => x.id === id);
+            if (r) {
+                amountChanged = r.amount !== amount;
+                Object.assign(r, { desc, amount, category, day });
+            }
+        } else {
+            const cur = monthKey(todayStr());
+            if (!isValidMonth(startMonth)) startMonth = cur;
+            if (startMonth < addMonths(cur, -12)) startMonth = addMonths(cur, -12);
+            state.recurring.push({ id: uid('r'), desc, amount, type, category, day, startMonth, lastBooked: null });
+        }
+        const booked = processRecurring();
+        closeModal('recModal');
+        saveState();
+        showToast(booked ? `Gespeichert. ${booked} fällige Buchung(en) wurden eingetragen.` : 'Gespeichert. Die nächste Buchung erfolgt automatisch.', 'success');
+
+        const st = state.profile.status;
+        if (amountChanged && (st === 'sozialhilfe' || isELStatus(st))) {
+            const where = st === 'sozialhilfe' ? 'deinem Sozialdienst' : 'deiner EL-Stelle';
+            setTimeout(() => showToast(`Betrag geändert: Änderungen bei Miete, Nebenkosten, Einkommen oder Krankenkasse musst du ${where} melden.`, 'warn'), 1800);
+        }
+    }
+
+    async function deleteRecurringFromModal() {
+        const id = document.getElementById('recId').value;
+        const r = state.recurring.find(x => x.id === id);
+        if (!r) return;
+        const ok = await showConfirm('Fixposten beenden?', `«${r.desc}» wird ab sofort nicht mehr gebucht. Bisherige Buchungen bleiben erhalten.`, 'Beenden', true);
+        if (!ok) return;
+        state.recurring = state.recurring.filter(x => x.id !== id);
+        closeModal('recModal');
+        saveState();
+        showToast('Fixposten beendet.');
+    }
+
+    // ---- Medical ----
+    function openMedicalModal(id = null) {
+        const m = id ? state.medicalBills.find(x => x.id === id) : null;
+        document.getElementById('medId').value = m ? m.id : '';
+        document.getElementById('medModalTitle').textContent = m ? 'Beleg bearbeiten' : 'Krankheitsbeleg erfassen';
+        document.getElementById('medName').value = m ? m.name : '';
+        document.getElementById('medAmount').value = m ? m.amount : '';
+        document.getElementById('medDate').value = m ? m.date : todayStr();
+        document.getElementById('medCategory').value = m ? m.category : 'Selbstbehalt/Franchise';
+        document.getElementById('medStatus').value = m ? m.status : 'pending';
+        document.getElementById('medRefundAmount').value = m && m.refundAmount !== null ? m.refundAmount : '';
+        const hasPayment = m && state.transactions.some(t => t.source === 'medical-payment' && t.refId === m.id);
+        document.getElementById('medPaid').checked = !!hasPayment;
+        document.getElementById('medDeleteBtn').classList.toggle('hidden', !m);
+        const subOpt = document.querySelector('#medStatus option[value="submitted"]');
+        const st = state.profile.status;
+        subOpt.textContent = st === 'sozialhilfe' ? 'Beim Sozialdienst eingereicht' : isELStatus(st) ? 'Bei der EL-Stelle eingereicht' : 'Eingereicht';
+        openModal('medModal');
+    }
+
+    function saveMedicalBill(e) {
+        e.preventDefault();
+        const id = document.getElementById('medId').value;
+        const name = document.getElementById('medName').value.trim().slice(0, 80);
+        const amount = parseAmount(document.getElementById('medAmount').value);
+        const date = document.getElementById('medDate').value;
+        const category = document.getElementById('medCategory').value;
+        const status = document.getElementById('medStatus').value;
+        const refundRaw = document.getElementById('medRefundAmount').value;
+        const refundAmount = refundRaw === '' ? null : Math.max(0, parseAmount(refundRaw) || 0);
+        const paid = document.getElementById('medPaid').checked;
+        if (!name || !(amount > 0) || !isValidDate(date)) { showToast('Bitte Bezeichnung, Betrag und Datum prüfen.', 'warn'); return; }
+
+        let bill = id ? state.medicalBills.find(x => x.id === id) : null;
+        if (!bill) {
+            bill = { id: uid('m'), name, amount, date, category, status: 'pending', refundAmount, submittedDate: null, refundedDate: null };
+            state.medicalBills.push(bill);
+        } else {
+            Object.assign(bill, { name, amount, date, category, refundAmount });
+        }
+        const msg = setMedicalStatus(bill, status);
+
+        // optional: book the paid bill as expense
+        const payTx = state.transactions.find(t => t.source === 'medical-payment' && t.refId === bill.id);
+        if (paid && !payTx) {
+            state.transactions.push({ id: uid('t'), desc: `Rechnung: ${name}`, amount, type: 'expense', category: 'Gesundheit', date, source: 'medical-payment', refId: bill.id, createdAt: Date.now() });
+        } else if (paid && payTx) {
+            Object.assign(payTx, { desc: `Rechnung: ${name}`, amount, date });
+        } else if (!paid && payTx) {
+            state.transactions = state.transactions.filter(t => t !== payTx);
+        }
+        closeModal('medModal');
+        saveState();
+        showToast(msg ? `Gespeichert – ${msg}` : 'Beleg gespeichert.', 'success');
+    }
+
+    async function deleteMedicalFromModal() {
+        const id = document.getElementById('medId').value;
+        const bill = state.medicalBills.find(x => x.id === id);
+        if (!bill) return;
+        const linked = state.transactions.filter(t => t.refId === bill.id && t.source.startsWith('medical'));
+        const ok = await showConfirm('Beleg löschen?', `«${bill.name}» wird gelöscht${linked.length ? ', zusammen mit den dazugehörigen Buchungen (Rückerstattung/Zahlung)' : ''}.`, 'Löschen', true);
+        if (!ok) return;
+        state.medicalBills = state.medicalBills.filter(m => m.id !== id);
+        state.transactions = state.transactions.filter(t => !(t.refId === bill.id && t.source.startsWith('medical')));
+        closeModal('medModal');
+        saveState();
+        showToast('Beleg gelöscht.');
+    }
+
+    // ---- Balance ----
+    function openWealthModal() {
+        document.getElementById('wealthInput').value = getCurrentBalance();
+        document.getElementById('wealthDate').value = todayStr();
+        document.getElementById('wealthDate').max = todayStr();
+        openModal('wealthModal');
+    }
+
+    function saveWealth(e) {
+        e.preventDefault();
+        const val = parseAmount(document.getElementById('wealthInput').value);
+        const date = document.getElementById('wealthDate').value;
+        if (!Number.isFinite(val) || !isValidDate(date)) { showToast('Bitte Betrag und Datum prüfen.', 'warn'); return; }
+        state.profile.balance = val;
+        state.profile.balanceDate = date > todayStr() ? todayStr() : date;
+        state.profile.balanceSetAt = Date.now();
+        closeModal('wealthModal');
+        saveState();
+        showToast('Kontostand übernommen.', 'success');
+    }
+
+    // ---- Profile / first run ----
+    function openProfileModal(first = false) {
+        firstRunMode = first;
+        document.getElementById('firstRunBalanceWrap').classList.toggle('hidden', !first);
+        document.getElementById('profileModalTitle').innerHTML = first
+            ? '<i class="fa-solid fa-hand-sparkles text-emerald-400"></i> Willkommen bei BudgetPilot'
+            : '<i class="fa-solid fa-user-gear text-indigo-400"></i> Profil';
+        document.getElementById('profileIntro').textContent = first
+            ? 'Ein paar Angaben, damit die App für dich passt. Alles bleibt auf deinem Gerät und kann später geändert werden.'
+            : 'Passe die App an deine Situation an. Diese Angaben bleiben auf deinem Gerät.';
+        updateHeaderAndProfileControls();
+        openModal('profileModal');
+    }
+
+    function closeProfileModal() {
+        if (firstRunMode) {
+            const raw = document.getElementById('profileStartBalance').value;
+            const val = raw === '' ? 0 : parseAmount(raw);
+            state.profile.balance = Number.isFinite(val) ? val : 0;
+            state.profile.balanceDate = todayStr();
+            state.profile.balanceSetAt = Date.now();
+            state.profile.setupDone = true;
+            firstRunMode = false;
+            saveState();
+            showToast('Los geht’s! Tipp: Erfasse zuerst deine Fixposten (Rente, Miete, Krankenkasse).', 'success');
+        }
+        closeModal('profileModal');
+    }
+
+    // =====================================================================
+    // PIN / LOCK
+    // =====================================================================
+    function openPinModal() {
+        document.getElementById('pinNew').value = '';
+        document.getElementById('pinRepeat').value = '';
+        document.getElementById('pinError').textContent = '';
+        openModal('pinModal');
+        setTimeout(() => document.getElementById('pinNew').focus(), 50);
+    }
+
+    async function savePin(e) {
+        e.preventDefault();
+        const a = document.getElementById('pinNew').value;
+        const b = document.getElementById('pinRepeat').value;
+        const err = document.getElementById('pinError');
+        if (!/^\d{4,12}$/.test(a)) { err.textContent = 'Die PIN muss aus 4 bis 12 Ziffern bestehen.'; return; }
+        if (a !== b) { err.textContent = 'Die beiden PINs stimmen nicht überein.'; return; }
+        const btn = document.getElementById('pinSaveBtn');
+        btn.disabled = true; btn.textContent = 'Verschlüssle …';
+        try {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            cryptoKey = await deriveKey(a, salt);
+            secureMeta = { salt: b64(salt) };
+            await persist();
+            closeModal('pinModal');
+            renderApp();
+            showToast('PIN gespeichert. Deine Daten sind jetzt verschlüsselt.', 'success');
+        } catch (ex) {
+            console.error(ex);
+            err.textContent = 'Fehler beim Verschlüsseln.';
+        } finally {
+            btn.disabled = false; btn.textContent = 'PIN speichern';
+        }
+    }
+
+    async function removePin() {
+        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert.', 'PIN entfernen', true);
+        if (!ok) return;
+        cryptoKey = null; secureMeta = null;
+        lsRemove(STORAGE_SECURE);
+        await persist();
+        renderApp();
+        showToast('PIN entfernt.');
+    }
+
+    function lockApp() {
+        if (!cryptoKey) return;
+        document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+        cryptoKey = null;
+        state = null;
+        if (categoryChartObj) { categoryChartObj.destroy(); categoryChartObj = null; }
+        if (barChartObj) { barChartObj.destroy(); barChartObj = null; }
+        ['dashRecentTransactions', 'transactionsList', 'recurringIncomeList', 'recurringExpenseList', 'medicalList', 'heroAlertBox', 'noticeBox'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+        showLockScreen();
+    }
+
+    function showLockScreen() {
+        document.getElementById('lockScreen').classList.remove('hidden');
+        document.getElementById('lockError').textContent = '';
+        const input = document.getElementById('lockPinInput');
+        input.value = '';
+        setTimeout(() => input.focus(), 50);
+    }
+
+    let failedAttempts = 0;
+    async function unlockApp(e) {
+        e.preventDefault();
+        const pin = document.getElementById('lockPinInput').value;
+        const errEl = document.getElementById('lockError');
+        const btn = document.getElementById('lockSubmitBtn');
+        let payload;
+        try { payload = JSON.parse(lsGet(STORAGE_SECURE)); } catch (ex) { payload = null; }
+        if (!payload) { errEl.textContent = 'Keine verschlüsselten Daten gefunden.'; return; }
+        btn.disabled = true; btn.textContent = 'Prüfe …';
+        try {
+            const { key, obj } = await decryptWithPin(pin, payload);
+            const clean = sanitizeState(obj);
+            if (!clean) throw new Error('invalid');
+            cryptoKey = key;
+            secureMeta = { salt: payload.salt };
+            state = clean;
+            failedAttempts = 0;
+            document.getElementById('lockScreen').classList.add('hidden');
+            startApp();
+        } catch (ex) {
+            failedAttempts++;
+            errEl.textContent = 'Falsche PIN.';
+            document.getElementById('lockPinInput').value = '';
+            // slow down guessing a little
+            if (failedAttempts >= 3) await new Promise(r => setTimeout(r, Math.min(30000, 2000 * (failedAttempts - 2))));
+        } finally {
+            btn.disabled = false; btn.textContent = 'Entsperren';
+        }
+    }
+
+    async function forgotPin() {
+        const ok = await showConfirm('PIN vergessen?',
+            'Die PIN kann nicht wiederhergestellt werden – das ist der Sinn der Verschlüsselung. Du kannst alle Daten auf diesem Gerät löschen und neu beginnen. Hast du eine Sicherungskopie, kannst du sie danach unter «Ratgeber» wieder laden.',
+            'Alles löschen & neu beginnen', true);
+        if (!ok) return;
+        const ok2 = await showConfirm('Wirklich alles löschen?', 'Dieser Schritt kann nicht rückgängig gemacht werden.', 'Ja, endgültig löschen', true);
+        if (!ok2) return;
+        lsRemove(STORAGE_SECURE); lsRemove(STORAGE_PLAIN);
+        cryptoKey = null; secureMeta = null;
+        state = emptyState();
+        document.getElementById('lockScreen').classList.add('hidden');
+        startApp();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { hiddenSince = Date.now(); return; }
+        if (cryptoKey && hiddenSince && Date.now() - hiddenSince > AUTO_LOCK_MS) { hiddenSince = null; lockApp(); return; }
+        hiddenSince = null;
+        // App stayed open over a month/day change -> book due fixed items
+        if (state && processRecurring() > 0) saveState();
+        else if (state) renderApp();
+    });
+
+    // =====================================================================
+    // BACKUP / IMPORT / RESET
+    // =====================================================================
+    async function exportData() {
+        if (cryptoKey) {
+            const ok = await showConfirm('Sicherungskopie speichern',
+                'Achtung: Die Sicherungskopie ist NICHT mit deiner PIN verschlüsselt. Bewahre sie sicher auf und teile sie mit niemandem.', 'Verstanden, speichern');
+            if (!ok) return;
+        }
+        state.meta.lastBackup = todayStr();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `budgetpilot_sicherung_${todayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveState();
+        showToast('Sicherungskopie gespeichert.', 'success');
+    }
+
+    function triggerImport() { document.getElementById('importFileInput').click(); }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { showToast('Die Datei ist zu gross.', 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+            let clean = null;
+            try { clean = sanitizeState(JSON.parse(e.target.result)); } catch (err) { clean = null; }
+            if (!clean) { showToast('Das ist keine gültige BudgetPilot-Sicherungskopie.', 'error'); return; }
+            const ok = await showConfirm('Sicherungskopie laden?',
+                `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixposten, ${clean.medicalBills.length} Belege).`, 'Laden', true);
+            if (!ok) return;
+            state = clean;
+            state.profile.setupDone = true;
+            processRecurring();
+            saveState();
+            showToast('Sicherungskopie geladen.', 'success');
+        };
+        reader.readAsText(file);
+    }
+
+    async function resetData() {
+        const ok = await showConfirm('Alle Daten löschen?', 'Alle Buchungen, Fixposten, Belege und Einstellungen werden von diesem Gerät gelöscht. Mach vorher eine Sicherungskopie, falls du sie noch brauchst.', 'Alles löschen', true);
+        if (!ok) return;
+        const ok2 = await showConfirm('Wirklich?', 'Dieser Schritt kann nicht rückgängig gemacht werden.', 'Ja, endgültig löschen', true);
+        if (!ok2) return;
+        lsRemove(STORAGE_PLAIN); lsRemove(STORAGE_SECURE);
+        cryptoKey = null; secureMeta = null;
+        state = emptyState();
+        startApp();
+        showToast('Alle Daten gelöscht.');
+    }
+
+    // =====================================================================
+    // STARTUP
+    // =====================================================================
+    function startApp() {
+        processRecurring();
+        persist();
+        selectedMonth = monthKey(todayStr());
+        renderApp();
+        switchTab('dashboard');
+        if (!state.profile.setupDone) openProfileModal(true);
+    }
+
+    function init() {
+        document.getElementById('profileCanton').innerHTML = CANTONS.map(([k, n]) => `<option value="${k}">${n} (${k})</option>`).join('');
+        if (typeof Chart !== 'undefined') {
+            Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+            Chart.defaults.color = '#94a3b8';
+        }
+        const secure = lsGet(STORAGE_SECURE);
+        if (secure) {
+            if (!cryptoAvailable) {
+                document.getElementById('lockError').textContent = 'Dieser Browser kann verschlüsselte Daten nicht öffnen.';
+            }
+            showLockScreen();
+            return;
+        }
+        let loaded = null;
+        try { const raw = lsGet(STORAGE_PLAIN); if (raw) loaded = sanitizeState(JSON.parse(raw)); } catch (e) { loaded = null; }
+        state = loaded || emptyState();
+        startApp();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+
+    // Offline support when served from the web (https). Not used when opened as a local file.
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    </script>
+</body>
+</html>
