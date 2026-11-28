@@ -594,6 +594,11 @@
                     <label class="block text-xs text-slate-300 font-medium mb-1" for="medName">Bezeichnung / Arzt / Apotheke</label>
                     <input type="text" id="medName" required maxlength="80" placeholder="z.B. Zahnarzt, Franchise-Abrechnung" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                 </div>
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="medNote">Rechnungsnummer / Notiz <span class="text-slate-500 font-normal">(freiwillig)</span></label>
+                    <input type="text" id="medNote" maxlength="60" placeholder="z.B. Rechnung Nr. 2026-0815, Dr. Muster" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <p class="text-[10px] text-slate-500 mt-1">Damit du später weisst, welcher Beleg gemeint ist.</p>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-slate-300 font-medium mb-1" for="medAmount">Rechnungsbetrag (CHF)</label>
@@ -601,9 +606,10 @@
                     </div>
                     <div>
                         <label class="block text-xs text-slate-300 font-medium mb-1" for="medDate">Rechnungsdatum</label>
-                        <input type="date" id="medDate" required class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <input type="date" id="medDate" required oninput="updateMedDeadlineHint()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
+                <p id="medDeadlineHint" class="hidden text-[11px] text-amber-300 -mt-1"></p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-slate-300 font-medium mb-1" for="medCategory">Kategorie</label>
@@ -877,12 +883,11 @@
     // CONSTANTS
     // =====================================================================
     const STORAGE_PREFS = 'budgetkompass_prefs';
-    const PREF_DEFAULTS = { largeText: false, highContrast: false, splash: true, calendarPrompt: true, reportHints: true, backupReminder: true };
+    const PREF_DEFAULTS = { largeText: false, highContrast: false, splash: true, reportHints: true, backupReminder: true };
     const PREF_LABELS = {
         largeText: ['Grössere Schrift', 'Alle Texte etwas grösser'],
         highContrast: ['Mehr Kontrast', 'Hellere Schrift, deutlichere Ränder, kein Hintergrundbild'],
         splash: ['Startanimation', 'Logo-Animation beim Öffnen der App'],
-        calendarPrompt: ['Kalender-Erinnerung anbieten', 'Bei neuen EL-Belegen fragen, ob ein Kalendereintrag für die Frist erstellt werden soll'],
         reportHints: ['Hinweise zu Meldepflichten', 'Erinnern, wenn eine Eingabe gemeldet werden muss (z.B. Geschenk, Mietänderung)'],
         backupReminder: ['Erinnerung an Sicherung', 'Hinweis, wenn die letzte Sicherung länger als 30 Tage her ist']
     };
@@ -921,7 +926,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.15';
+    const APP_VERSION = '3.16';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1199,6 +1204,7 @@
             return {
                 id: safeId(m.id, 'm'),
                 name: str(m.name) || 'Beleg',
+                note: str(m.note, 60),
                 amount,
                 date: m.date,
                 category: str(m.category, 40) || 'Sonstiges',
@@ -1521,57 +1527,16 @@
         document.getElementById('tourNext').textContent = tourIdx === slides.length - 1 ? 'Fertig' : 'Weiter';
     }
 
-    // ---- Calendar reminder (.ics file, only after the user agrees) ----
-    function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
-    function reminderDateFor(bill) {
-        const deadline = addMonthsToDate(bill.date, EL_DEADLINE_MONTHS);
-        const tomorrow = addDaysToDate(todayStr(), 1);
-        let d = addDaysToDate(deadline, -30);
-        if (d < tomorrow) d = tomorrow;
-        return { deadline, reminder: d };
-    }
-    function addDaysToDate(dateStr, n) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(y, m - 1, d + n);
-        return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
-    }
-    function downloadCalendarReminder(id) {
-        const bill = state.medicalBills.find(m => m.id === id);
-        if (!bill) return;
-        const { deadline, reminder } = reminderDateFor(bill);
-        if (deadline < todayStr()) { showToast('Die Frist für diesen Beleg ist schon abgelaufen.', 'warn'); return; }
-        const ymd = reminder.replace(/-/g, '');
-        const now = new Date();
-        const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}00Z`;
-        const ics = [
-            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Budgetkompass Schweiz//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-            'BEGIN:VEVENT',
-            `UID:${bill.id}-${ymd}@budgetkompass`,
-            `DTSTAMP:${stamp}`,
-            `DTSTART:${ymd}T090000`,
-            `DTEND:${ymd}T093000`,
-            `SUMMARY:${icsEscape('Beleg bei der EL einreichen: ' + bill.name)}`,
-            `DESCRIPTION:${icsEscape(`Krankheitskosten ${formatCHF(bill.amount)} (Rechnung vom ${formatDate(bill.date)}). Frist zum Einreichen bei der EL-Stelle: ${formatDate(deadline)}. Erinnerung aus der App Budgetkompass Schweiz.`)}`,
-            'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${icsEscape('Beleg einreichen: ' + bill.name)}`, 'END:VALARM',
-            'END:VEVENT', 'END:VCALENDAR', ''
-        ].join('\r\n');
-        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Erinnerung_${bill.name.replace(/[^A-Za-z0-9äöüÄÖÜ_-]+/g, '_').slice(0, 30)}.ics`;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        showToast(`Kalendereintrag für den ${formatDate(reminder)} erstellt. Öffne die heruntergeladene Datei, um ihn in deinen Kalender zu übernehmen.`, 'success');
-    }
-    async function offerCalendarReminder(bill) {
-        if (!prefs.calendarPrompt || !isELStatus(state.profile.status) || bill.status !== 'pending') return;
-        const { deadline, reminder } = reminderDateFor(bill);
-        if (deadline < todayStr()) return;
-        const ok = await showConfirm('Erinnerung im Kalender?',
-            `Diesen Beleg musst du bis am ${formatDate(deadline)} bei der EL-Stelle einreichen. Soll ich dir einen Kalendereintrag für den ${formatDate(reminder)} erstellen, damit du die Frist nicht verpasst? (Diese Frage kannst du in den Einstellungen ausschalten.)`,
-            'Ja, Kalendereintrag', false, 'Nein, danke');
-        if (ok) downloadCalendarReminder(bill.id);
+    function updateMedDeadlineHint() {
+        const el = document.getElementById('medDeadlineHint');
+        const d = document.getElementById('medDate').value;
+        if (!isELStatus(state.profile.status) || !isValidDate(d)) { el.classList.add('hidden'); return; }
+        const deadline = addMonthsToDate(d, EL_DEADLINE_MONTHS);
+        const left = daysBetween(todayStr(), deadline);
+        el.innerHTML = left < 0
+            ? `<i class="fa-solid fa-hourglass-end mr-1"></i>Achtung: Die 15-Monats-Frist ist am ${formatDate(deadline)} abgelaufen.`
+            : `<i class="fa-solid fa-hourglass-half mr-1"></i>Bei der EL-Stelle einreichen bis: <strong>${formatDate(deadline)}</strong> (noch ${left} Tage)`;
+        el.classList.remove('hidden');
     }
 
     function getDeadlineInfo(bill) {
@@ -1947,11 +1912,11 @@
         const I = 'income', E = 'expense';
         const common = [[E, 'Miete inkl. Nebenkosten', 'Wohnen'], [E, 'Krankenkasse', 'Krankenkasse'], [E, 'Handy / Internet', 'Telefon & Internet'], [E, 'Strom', 'Wohnen'], [E, 'ÖV-Abo', 'Transport']];
         const byStatus = {
-            iv_el: [[I, 'IV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente']],
-            ahv_el: [[I, 'AHV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente']],
-            iv: [[I, 'IV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente']],
-            ahv: [[I, 'AHV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente']],
-            sozialhilfe: [[I, 'Sozialhilfe', 'Sozialhilfe']],
+            iv_el: [[I, 'IV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente'], [I, 'Lohn', 'Lohn']],
+            ahv_el: [[I, 'AHV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente'], [I, 'Lohn', 'Lohn']],
+            iv: [[I, 'IV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente'], [I, 'Lohn', 'Lohn']],
+            ahv: [[I, 'AHV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente'], [I, 'Lohn', 'Lohn']],
+            sozialhilfe: [[I, 'Sozialhilfe', 'Sozialhilfe'], [I, 'Lohn', 'Lohn']],
             angestellt: [[I, 'Lohn', 'Lohn']]
         };
         const have = new Set(state.recurring.map(r => r.desc.toLowerCase()));
@@ -2044,6 +2009,7 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-start justify-between gap-3 shadow-sm">
                 <div class="min-w-0">
                     <div class="font-bold text-xs text-white truncate">${esc(m.name)}</div>
+                    ${m.note ? `<div class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-hashtag mr-1"></i>${esc(m.note)}</div>` : ''}
                     <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-1"><span>${esc(m.category)}</span><span>•</span><span>${formatDate(m.date)}</span></div>
                     <button onclick="cycleMedicalStatus('${esc(m.id)}')" title="Tippen, um den Status zu ändern" class="mt-2 [&>span]:px-2 [&>span]:py-1 [&>span]:rounded-lg [&>span]:text-[10px] [&>span]:font-bold [&>span]:inline-flex [&>span]:items-center hover:opacity-80 active:scale-95 transition">
                         ${badge[m.status]}
@@ -2053,7 +2019,6 @@
                 <div class="flex flex-col items-end gap-2 shrink-0">
                     <div class="font-extrabold text-sm text-white">${formatCHF(m.amount)}</div>
                     <div class="flex items-center gap-1">
-                        ${dl && dl.left >= 0 ? `<button onclick="downloadCalendarReminder('${esc(m.id)}')" class="text-slate-500 hover:text-emerald-300 p-1" title="Erinnerung in den Kalender"><i class="fa-regular fa-calendar-plus text-xs"></i></button>` : ''}
                         <button onclick="openMedicalModal('${esc(m.id)}')" class="text-slate-500 hover:text-slate-200 p-1" title="Bearbeiten"><i class="fa-solid fa-pen text-xs"></i></button>
                     </div>
                 </div>
@@ -2401,6 +2366,8 @@
         document.getElementById('medId').value = m ? m.id : '';
         document.getElementById('medModalTitle').textContent = m ? 'Beleg bearbeiten' : 'Krankheitsbeleg erfassen';
         document.getElementById('medName').value = m ? m.name : '';
+        document.getElementById('medNote').value = m ? (m.note || '') : '';
+        setTimeout(updateMedDeadlineHint, 0);
         document.getElementById('medAmount').value = m ? m.amount : '';
         document.getElementById('medDate').value = m ? m.date : todayStr();
         document.getElementById('medCategory').value = m ? m.category : 'Selbstbehalt/Franchise';
@@ -2420,6 +2387,7 @@
         e.preventDefault();
         const id = document.getElementById('medId').value;
         const name = document.getElementById('medName').value.trim().slice(0, 80);
+        const note = document.getElementById('medNote').value.trim().slice(0, 60);
         const amount = parseAmount(document.getElementById('medAmount').value);
         const date = document.getElementById('medDate').value;
         const category = document.getElementById('medCategory').value;
@@ -2432,10 +2400,10 @@
         let bill = id ? state.medicalBills.find(x => x.id === id) : null;
         const isNew = !bill;
         if (!bill) {
-            bill = { id: uid('m'), name, amount, date, category, status: 'pending', refundAmount, submittedDate: null, refundedDate: null };
+            bill = { id: uid('m'), name, note, amount, date, category, status: 'pending', refundAmount, submittedDate: null, refundedDate: null };
             state.medicalBills.push(bill);
         } else {
-            Object.assign(bill, { name, amount, date, category, refundAmount });
+            Object.assign(bill, { name, note, amount, date, category, refundAmount });
         }
         const msg = setMedicalStatus(bill, status);
 
@@ -2450,8 +2418,8 @@
         }
         closeModal('medModal');
         saveState();
-        showToast(msg ? `Gespeichert – ${msg}` : 'Beleg gespeichert.', 'success');
-        if (isNew) setTimeout(() => offerCalendarReminder(bill), 400);
+        const dlInfo = getDeadlineInfo(bill);
+        showToast(msg ? `Gespeichert – ${msg}` : (dlInfo && dlInfo.left >= 0 ? `Beleg gespeichert. Einreichen bis ${formatDate(dlInfo.deadline)}.` : 'Beleg gespeichert.'), 'success');
     }
 
     async function deleteMedicalFromModal() {
@@ -2515,7 +2483,17 @@
             state.profile.setupDone = true;
             firstRunMode = false;
             saveState();
-            showToast('Los geht’s! Tipp: Erfasse zuerst deine Fixkosten (Rente, Miete, Krankenkasse).', 'success');
+            closeModal('profileModal');
+            if (cryptoAvailable) {
+                setTimeout(async () => {
+                    const yes = await showConfirm('Daten mit einer PIN schützen?',
+                        'Mit einer PIN werden deine Daten verschlüsselt. Wer dein Handy in die Hand nimmt, kann sie dann nicht sehen. Du kannst das auch später unter «Einstellungen» machen.',
+                        'PIN einrichten', false, 'Später');
+                    if (yes) openPinModal();
+                    else showToast('Los geht’s! Tipp: Erfasse zuerst deine Fixkosten (Rente, Miete, Krankenkasse).', 'success');
+                }, 300);
+            }
+            return;
         }
         closeModal('profileModal');
     }
