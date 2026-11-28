@@ -41,6 +41,11 @@ const chartJs = fs.readFileSync(path.join(root, 'node_modules', 'chart.js', 'dis
 
 // 4) Assemble
 let html = fs.readFileSync(src, 'utf8');
+// Small logo for header + lock screen (inlined, so the single file stays self-contained)
+const logoSmall = 'data:image/png;base64,' + require('child_process').execSync(
+    `python3 -I -c "import sys,io;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB').resize((160,160),Image.LANCZOS);b=io.BytesIO();im.save(b,'PNG',optimize=True);sys.stdout.buffer.write(b.getvalue())" ${JSON.stringify(path.join(root, 'src', 'pwa', 'icon-source.png'))}`
+).toString('base64');
+html = html.split('__LOGO_DATA__').join(logoSmall);
 html = html.replace('/*__TAILWIND_CSS__*/', () => tailwindCss)
            .replace('/*__FONTAWESOME_CSS__*/', () => faCss)
            .replace('/*__CHARTJS__*/', () => chartJs);
@@ -66,20 +71,10 @@ fs.writeFileSync(path.join(docs, 'index.html'), html);
 const buildId = require('crypto').createHash('sha256').update(html).digest('hex').slice(0, 12);
 fs.writeFileSync(path.join(docs, 'sw.js'), fs.readFileSync(path.join(pwa, 'sw.js'), 'utf8').replace('__BUILD_ID__', buildId));
 fs.copyFileSync(path.join(pwa, 'manifest.webmanifest'), path.join(docs, 'manifest.webmanifest'));
-fs.copyFileSync(path.join(pwa, 'icon.svg'), path.join(docs, 'icon.svg'));
 fs.writeFileSync(path.join(docs, '.nojekyll'), '');
 
-// PNG icons (needed by iPhone / Android home screen), rendered from icon.svg
-(async () => {
-    const { chromium } = require('playwright');
-    const browser = await chromium.launch();
-    const page = await browser.newPage();
-    const svg = fs.readFileSync(path.join(pwa, 'icon.svg'), 'utf8');
-    for (const size of [180, 192, 512]) {
-        await page.setViewportSize({ width: size, height: size });
-        await page.setContent(`<html><body style="margin:0;background:#0b0f19">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
-        await page.screenshot({ path: path.join(docs, `icon-${size}.png`), omitBackground: false });
-    }
-    await browser.close();
-    console.log(`Built website in ${docs} (build ${buildId})`);
-})().catch(e => { console.error(e); process.exit(1); });
+// PNG icons for iPhone / Android home screen, scaled from src/pwa/icon-source.png (1024x1024)
+for (const size of [180, 192, 512]) {
+    execSync(`python3 -I -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],optimize=True)" ${JSON.stringify(path.join(pwa, 'icon-source.png'))} ${JSON.stringify(path.join(docs, `icon-${size}.png`))} ${size}`);
+}
+console.log(`Built website in ${docs} (build ${buildId})`);
