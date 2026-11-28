@@ -4,7 +4,7 @@
 
 Eine einfache, werbefreie Budget-App für Menschen mit IV-Rente, Ergänzungsleistungen (EL) oder Sozialhilfe in der Schweiz – nutzbar aber für alle.
 
-**App öffnen:** https://krigu87.github.io/Budgetpilot/
+**App öffnen:** https://krigu87.github.io/Budgetkompass/
 
 ## Was die App kann
 

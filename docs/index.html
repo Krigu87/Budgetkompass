@@ -1731,7 +1731,7 @@
                 bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren – mit dem, was dein Gerät kann (Fingerabdruck, Face ID, Windows Hello).</span>
                     <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck / Gesichtserkennung einrichten</button>`;
             } else {
-                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App unter krigu87.github.io)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
+                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
             }
             box.innerHTML = `
                 <span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock"></i> PIN aktiv – Daten sind verschlüsselt. Die App sperrt sich nach 5 Minuten im Hintergrund.</span>
