@@ -637,18 +637,7 @@
                     <label class="block text-xs text-slate-300 font-medium mb-1" for="medRefundAmount">Ausbezahlter Betrag (nur falls abweichend)</label>
                     <input type="number" step="0.01" min="0" max="10000000" inputmode="decimal" id="medRefundAmount" placeholder="leer = ganzer Rechnungsbetrag" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                 </div>
-                <div id="medPaidWrap" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-300">
-                    <div class="flex items-start gap-2">
-                        <input type="checkbox" id="medPaid" class="mt-0.5 accent-indigo-500">
-                        <label for="medPaid" class="flex-1 cursor-pointer">Ich habe diese Rechnung schon bezahlt – Betrag von meinem Kontostand abziehen</label>
-                        <button type="button" onclick="document.getElementById('medPaidInfo').classList.toggle('hidden')" class="shrink-0 text-indigo-300 hover:text-indigo-200 p-0.5" title="Was heisst das?"><i class="fa-solid fa-circle-info"></i></button>
-                    </div>
-                    <div id="medPaidInfo" class="hidden mt-2 text-[11px] text-slate-400 leading-relaxed space-y-1 border-t border-slate-800 pt-2">
-                        <p>Wenn du die Rechnung (bzw. Franchise und Selbstbehalt an die Krankenkasse) <strong class="text-slate-300">aus deinem eigenen Geld bezahlt</strong> hast, kreuz das an. Dann zieht die App den Betrag von deinem Kontostand ab und trägt ihn im Verlauf als Ausgabe ein.</p>
-                        <p>Sobald du das Geld zurückbekommst (Status «Vergütet»), wird es automatisch wieder dazugezählt.</p>
-                        <p><strong class="text-slate-300">Nicht ankreuzen</strong>, wenn du die Zahlung schon selbst unter «Verlauf» eingetragen hast – sonst wird sie doppelt abgezogen. Auch nicht ankreuzen, wenn du die Rechnung noch nicht bezahlt hast.</p>
-                    </div>
-                </div>
+                <p class="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-2.5"><i class="fa-solid fa-circle-info text-indigo-300 mr-1"></i>Der Betrag wird automatisch als <strong class="text-slate-300">bezahlte Ausgabe</strong> im Verlauf eingetragen. Sobald er vergütet ist, kommt er wieder auf dein Konto. Du musst ihn also nicht zusätzlich im Verlauf erfassen.</p>
                 <div class="pt-2 flex justify-between gap-2">
                     <button type="button" id="medDeleteBtn" onclick="deleteMedicalFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> Löschen</button>
                     <div class="flex gap-2 ml-auto">
@@ -935,7 +924,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.19';
+    const APP_VERSION = '3.20';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -2402,15 +2391,12 @@
         document.getElementById('medModalTitle').textContent = m ? 'Beleg bearbeiten' : 'Krankheitsbeleg erfassen';
         document.getElementById('medName').value = m ? m.name : '';
         document.getElementById('medNote').value = m ? (m.note || '') : '';
-        document.getElementById('medPaidInfo').classList.add('hidden');
         setTimeout(updateMedDeadlineHint, 0);
         document.getElementById('medAmount').value = m ? m.amount : '';
         document.getElementById('medDate').value = m ? m.date : todayStr();
         document.getElementById('medCategory').value = m ? m.category : 'Selbstbehalt/Franchise';
         document.getElementById('medStatus').value = m ? m.status : 'pending';
         document.getElementById('medRefundAmount').value = m && m.refundAmount !== null ? m.refundAmount : '';
-        const hasPayment = m && state.transactions.some(t => t.source === 'medical-payment' && t.refId === m.id);
-        document.getElementById('medPaid').checked = !!hasPayment;
         document.getElementById('medDeleteBtn').classList.toggle('hidden', !m);
         const subOpt = document.querySelector('#medStatus option[value="submitted"]');
         const st = state.profile.status;
@@ -2430,7 +2416,6 @@
         const status = document.getElementById('medStatus').value;
         const refundRaw = document.getElementById('medRefundAmount').value;
         const refundAmount = refundRaw === '' ? null : Math.max(0, parseAmount(refundRaw) || 0);
-        const paid = document.getElementById('medPaid').checked;
         if (!name || !(amount > 0) || !isValidDate(date)) { showToast('Bitte Bezeichnung, Betrag und Datum prüfen.', 'warn'); return; }
 
         let bill = id ? state.medicalBills.find(x => x.id === id) : null;
@@ -2443,14 +2428,13 @@
         }
         const msg = setMedicalStatus(bill, status);
 
-        // optional: book the paid bill as expense
+        // Rechnungen werden immer zuerst selbst bezahlt -> neue Belege automatisch als Ausgabe buchen.
+        // (Ältere Belege ohne Zahlung bleiben unverändert, damit sich der Kontostand nicht verschiebt.)
         const payTx = state.transactions.find(t => t.source === 'medical-payment' && t.refId === bill.id);
-        if (paid && !payTx) {
+        if (isNew) {
             state.transactions.push({ id: uid('t'), desc: `Rechnung: ${name}`, amount, type: 'expense', category: 'Gesundheit', date, source: 'medical-payment', refId: bill.id, createdAt: Date.now() });
-        } else if (paid && payTx) {
+        } else if (payTx) {
             Object.assign(payTx, { desc: `Rechnung: ${name}`, amount, date });
-        } else if (!paid && payTx) {
-            state.transactions = state.transactions.filter(t => t !== payTx);
         }
         closeModal('medModal');
         saveState();
