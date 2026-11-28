@@ -637,10 +637,18 @@
                     <label class="block text-xs text-slate-300 font-medium mb-1" for="medRefundAmount">Ausbezahlter Betrag (nur falls abweichend)</label>
                     <input type="number" step="0.01" min="0" max="10000000" inputmode="decimal" id="medRefundAmount" placeholder="leer = ganzer Rechnungsbetrag" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                 </div>
-                <label id="medPaidWrap" class="flex items-start gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-2.5 cursor-pointer">
-                    <input type="checkbox" id="medPaid" class="mt-0.5 accent-indigo-500">
-                    <span>Ich habe die Rechnung selbst bezahlt – als Ausgabe buchen<br><span class="text-[10px] text-slate-500">Nicht ankreuzen, wenn du die Zahlung schon als Buchung erfasst hast.</span></span>
-                </label>
+                <div id="medPaidWrap" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-300">
+                    <div class="flex items-start gap-2">
+                        <input type="checkbox" id="medPaid" class="mt-0.5 accent-indigo-500">
+                        <label for="medPaid" class="flex-1 cursor-pointer">Ich habe diese Rechnung schon bezahlt – Betrag von meinem Kontostand abziehen</label>
+                        <button type="button" onclick="document.getElementById('medPaidInfo').classList.toggle('hidden')" class="shrink-0 text-indigo-300 hover:text-indigo-200 p-0.5" title="Was heisst das?"><i class="fa-solid fa-circle-info"></i></button>
+                    </div>
+                    <div id="medPaidInfo" class="hidden mt-2 text-[11px] text-slate-400 leading-relaxed space-y-1 border-t border-slate-800 pt-2">
+                        <p>Wenn du die Rechnung (bzw. Franchise und Selbstbehalt an die Krankenkasse) <strong class="text-slate-300">aus deinem eigenen Geld bezahlt</strong> hast, kreuz das an. Dann zieht die App den Betrag von deinem Kontostand ab und trägt ihn im Verlauf als Ausgabe ein.</p>
+                        <p>Sobald du das Geld zurückbekommst (Status «Vergütet»), wird es automatisch wieder dazugezählt.</p>
+                        <p><strong class="text-slate-300">Nicht ankreuzen</strong>, wenn du die Zahlung schon selbst unter «Verlauf» eingetragen hast – sonst wird sie doppelt abgezogen. Auch nicht ankreuzen, wenn du die Rechnung noch nicht bezahlt hast.</p>
+                    </div>
+                </div>
                 <div class="pt-2 flex justify-between gap-2">
                     <button type="button" id="medDeleteBtn" onclick="deleteMedicalFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-medium"><i class="fa-solid fa-trash-can"></i> Löschen</button>
                     <div class="flex gap-2 ml-auto">
@@ -927,7 +935,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.18';
+    const APP_VERSION = '3.19';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1542,9 +1550,10 @@
 
     // Offene EL-Belege mit abgelaufener 15-Monats-Frist automatisch entfernen.
     // Eine dazugehörige Zahlung (selbst bezahlt) bleibt als normale Ausgabe erhalten.
+    const EXPIRED_GRACE_DAYS = 7; // abgelaufene Belege bleiben noch so lange sichtbar (ausgegraut)
     function purgeExpiredBills() {
         if (!isELStatus(state.profile.status)) return 0;
-        const expired = state.medicalBills.filter(m => { const d = getDeadlineInfo(m); return d && d.left < 0; });
+        const expired = state.medicalBills.filter(m => { const d = getDeadlineInfo(m); return d && d.left < -EXPIRED_GRACE_DAYS; });
         if (!expired.length) return 0;
         const ids = new Set(expired.map(m => m.id));
         state.transactions.forEach(t => {
@@ -1807,7 +1816,7 @@
             const expired = urgent.filter(x => x.d.left < 0);
             const critical = urgent.filter(x => x.d.left >= 0 && x.d.left <= 30);
             const soon = urgent.filter(x => x.d.left > 30);
-            if (expired.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${expired.length} Beleg(e) älter als 15 Monate – Frist wahrscheinlich abgelaufen. Trotzdem bei der EL-Stelle nachfragen.`, tab: 'medical' });
+            if (expired.length) items.push({ kind: 'slate', icon: 'fa-hourglass-end', text: `${expired.length} Beleg(e) mit abgelaufener Frist – ${expired.length > 1 ? 'werden' : 'wird'} nach ${EXPIRED_GRACE_DAYS} Tagen automatisch gelöscht.`, tab: 'medical' });
             if (critical.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${critical.length} Beleg(e) dringend einreichen – Frist in weniger als 30 Tagen (nächste: ${formatDate(critical.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
             if (soon.length) items.push({ kind: 'amber', icon: 'fa-hourglass-half', text: `${soon.length} Beleg(e) müssen bald eingereicht werden (nächste Frist: ${formatDate(soon.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
         }
@@ -2003,7 +2012,7 @@
             <p class="text-slate-400">Eine feste Frist gibt es meist nicht – aber nicht sammeln! Wichtig ist das Rechnungsdatum: Rechnungen aus der Zeit vor oder nach der Sozialhilfe übernimmt der Sozialdienst in der Regel nicht. Zahnarzt und grössere Behandlungen <strong class="text-slate-300">vorher</strong> mit dem Sozialdienst absprechen. Die genauen Regeln hängen von Kanton und Gemeinde ab.</p>`
           : `
             <div class="font-semibold text-white"><i class="fa-solid fa-circle-info text-indigo-400 mr-1"></i> Gut zu wissen</div>
-            <p class="text-slate-400">Belege müssen innert <strong class="text-slate-300">15 Monaten</strong> nach Rechnungsdatum bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch. Die App zeigt dir bei jedem Beleg die Frist an.</p>`;
+            <p class="text-slate-400">Belege müssen innert <strong class="text-slate-300">15 Monaten</strong> nach dem Datum der Abrechnung (bzw. Rechnung) bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch. Die App zeigt dir bei jedem Beleg die Frist an.</p>`;
 
         const container = document.getElementById('medicalList');
         if (!bills.length) {
@@ -2022,13 +2031,17 @@
             let dlHtml = '';
             if (dl) {
                 const cls = dl.left <= 30 ? 'text-rose-400 font-semibold' : dl.left <= 60 ? 'text-amber-400 font-semibold' : 'text-slate-400';
-                const txt = dl.left < 0 ? `Frist abgelaufen am ${formatDate(dl.deadline)}` : `Einreichen bis ${formatDate(dl.deadline)} (noch ${dl.left} Tage)`;
-                dlHtml = `<div class="text-[10px] mt-1 ${cls}"><i class="fa-solid fa-hourglass-half mr-1"></i>${txt}</div>`;
+                if (dl.left < 0) {
+                    const rest = Math.max(0, EXPIRED_GRACE_DAYS + dl.left);
+                    dlHtml = `<div class="text-[10px] mt-1 text-slate-400"><i class="fa-solid fa-hourglass-end mr-1"></i>Frist abgelaufen am ${formatDate(dl.deadline)} – wird ${rest === 0 ? 'heute' : rest === 1 ? 'morgen' : 'in ' + rest + ' Tagen'} automatisch gelöscht</div>`;
+                } else {
+                    dlHtml = `<div class="text-[10px] mt-1 ${cls}"><i class="fa-solid fa-hourglass-half mr-1"></i>Einreichen bis ${formatDate(dl.deadline)} (noch ${dl.left} Tage)</div>`;
+                }
             }
             const extra = m.status === 'submitted' && m.submittedDate ? `<div class="text-[10px] text-slate-500 mt-1">eingereicht am ${formatDate(m.submittedDate)}</div>`
                 : m.status === 'refunded' && m.refundedDate ? `<div class="text-[10px] text-emerald-500/80 mt-1">+${formatCHF(m.refundAmount ?? m.amount)} am ${formatDate(m.refundedDate)} gutgeschrieben</div>` : '';
             return `
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-start justify-between gap-3 shadow-sm">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-start justify-between gap-3 shadow-sm${dl && dl.left < 0 ? ' opacity-50 grayscale' : ''}">
                 <div class="min-w-0">
                     <div class="font-bold text-xs text-white truncate">${esc(m.name)}</div>
                     ${m.note ? `<div class="text-[10px] text-slate-400 truncate"><i class="fa-solid fa-hashtag mr-1"></i>${esc(m.note)}</div>` : ''}
@@ -2389,6 +2402,7 @@
         document.getElementById('medModalTitle').textContent = m ? 'Beleg bearbeiten' : 'Krankheitsbeleg erfassen';
         document.getElementById('medName').value = m ? m.name : '';
         document.getElementById('medNote').value = m ? (m.note || '') : '';
+        document.getElementById('medPaidInfo').classList.add('hidden');
         setTimeout(updateMedDeadlineHint, 0);
         document.getElementById('medAmount').value = m ? m.amount : '';
         document.getElementById('medDate').value = m ? m.date : todayStr();
