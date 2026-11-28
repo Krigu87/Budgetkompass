@@ -246,7 +246,7 @@
         <section id="tab-medical" class="tab-content space-y-4 hidden">
             <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <h2 class="text-base font-bold text-white">Krankheitskosten &amp; Rückerstattungen</h2>
+                    <h2 class="text-base font-bold text-white" id="medTabTitle">Krankheitskosten</h2>
                     <p class="text-xs text-slate-400" id="medTabSubtitle">-</p>
                 </div>
                 <button onclick="openMedicalModal()" class="bg-emerald-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-emerald-500 transition flex items-center gap-1.5 shrink-0">
@@ -263,11 +263,12 @@
                     <div class="text-sm font-bold text-indigo-400 mt-0.5" id="medSubmittedAmount">CHF 0.00</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl">
-                    <div class="text-[10px] text-emerald-400 font-medium">Rückerstattet</div>
+                    <div class="text-[10px] text-emerald-400 font-medium" id="medRefundedLabel">Vergütet</div>
                     <div class="text-sm font-bold text-emerald-400 mt-0.5" id="medRefundedAmount">CHF 0.00</div>
                 </div>
             </div>
-            <p class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-hand-pointer mr-1"></i> Tippe auf den Status, um ihn weiterzuschalten: Offen → Eingereicht → Rückerstattet. Bei «Rückerstattet» wird der Betrag automatisch als Einnahme auf dein Konto gebucht.</p>
+            <div id="medInfoBox" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 text-[11px] text-slate-300 leading-relaxed space-y-1"></div>
+            <p id="medTapHint" class="text-[11px] text-slate-500 px-1"><i class="fa-solid fa-hand-pointer mr-1"></i> Tippe auf den Status, um ihn weiterzuschalten. Sobald ein Beleg bezahlt ist, wird der Betrag automatisch als Einnahme auf dein Konto gebucht.</p>
             <div id="medicalList" class="space-y-2.5"></div>
         </section>
 
@@ -311,6 +312,7 @@
                             <li><strong>Freibetrag:</strong> CHF 30'000 (Alleinstehende), CHF 50'000 (Ehepaare), CHF 15'000 pro Kind (Art. 11 ELG).</li>
                             <li><strong>Vermögensverzehr:</strong> Vom Vermögen über dem Freibetrag wird pro Jahr <strong>1/15</strong> (IV- und Hinterlassenenrente) bzw. <strong>1/10</strong> (AHV-Altersrente) als Einnahme angerechnet. Im Heim können Kantone höhere Sätze festlegen.</li>
                             <li><strong>Krankheitskosten:</strong> Müssen innert <strong>15 Monaten</strong> nach Rechnungsstellung bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch (Art. 15 ELG). Einige Kantone nennen als Fristbeginn auch die Abrechnung der Krankenkasse – im Zweifel früh einreichen.</li>
+                            <li><strong>Auch ohne jährliche EL:</strong> Wer wegen eines knapp zu hohen Einkommens keine monatliche EL erhält, kann unter Umständen trotzdem hohe Krankheitskosten vergütet bekommen (Art. 14 Abs. 6 ELG). Bei der EL-Stelle nachfragen.</li>
                         </ul>
                     </div>
 
@@ -320,6 +322,8 @@
                         <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
                             <li><strong>Vermögensfreibetrag:</strong> So viel Erspartes darfst du beim Eintritt in die Sozialhilfe behalten. Die SKOS empfiehlt seit dem 1.1.2026 <strong>CHF 6'000</strong> für Einzelpersonen, CHF 12'000 für Paare und CHF 3'000 pro Kind (höchstens CHF 15'000 pro Haushalt).</li>
                             <li><strong>Aber:</strong> Jeder Kanton entscheidet selbst. Stand 1.1.2026 reicht es von CHF 1'500 (AG) bis CHF 10'000 (TI); 14 Kantone haben CHF 6'000. Die App nimmt automatisch den Wert deines Kantons. Gemeinden können abweichen – im Zweifel gilt, was dein Sozialdienst sagt.</li>
+                            <li><strong>Krankheitskosten:</strong> Franchise und Selbstbehalt der Grundversicherung übernimmt die Sozialhilfe in der Regel. Leistungsabrechnung der Krankenkasse rasch beim Sozialdienst einreichen. Zahnarzt und grössere Behandlungen vorher absprechen.</li>
+                            <li><strong>Franchise:</strong> In der Sozialhilfe wird meist erwartet, dass du die tiefste Franchise (CHF 300) wählst. Sonst musst du die Differenz unter Umständen selbst bezahlen.</li>
                             <li><strong>Fahrzeuge</strong> gelten grundsätzlich als Vermögen. Ausnahmen gibt es z.B., wenn das Auto für die Arbeit oder wegen einer Behinderung nötig ist – vorher mit dem Sozialdienst klären.</li>
                         </ul>
                     </div>
@@ -394,7 +398,7 @@
 
     <!-- MOBILE BOTTOM NAVIGATION -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-50 px-1 pt-2 pb-safe">
-        <div class="grid grid-cols-6 gap-0.5 text-center">
+        <div id="mobileNavGrid" class="grid grid-cols-6 gap-0.5 text-center">
             <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="text-[9px] font-medium">Home</span></button>
             <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="text-[9px] font-medium">Buchungen</span></button>
             <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixposten</span></button>
@@ -543,7 +547,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs text-slate-300 font-medium mb-1" for="medRefundAmount">Rückerstatteter Betrag (nur falls abweichend)</label>
+                    <label class="block text-xs text-slate-300 font-medium mb-1" for="medRefundAmount">Ausbezahlter Betrag (nur falls abweichend)</label>
                     <input type="number" step="0.01" min="0" max="10000000" inputmode="decimal" id="medRefundAmount" placeholder="leer = ganzer Rechnungsbetrag" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
                 </div>
                 <label id="medPaidWrap" class="flex items-start gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-2.5 cursor-pointer">
@@ -723,7 +727,7 @@
     // =====================================================================
     // CONSTANTS
     // =====================================================================
-    const APP_VERSION = '3.1';
+    const APP_VERSION = '3.2';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -852,6 +856,16 @@
     function isValidDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
     function isValidMonth(s) { return typeof s === 'string' && /^\d{4}-\d{2}$/.test(s); }
     function isELStatus(s) { return s === 'iv_el' || s === 'ahv_el'; }
+    // Krankheitskosten werden nur bei EL (EL-Stelle) und Sozialhilfe (Sozialdienst) zurückvergütet
+    function hasMedicalRefunds(s) { return isELStatus(s) || s === 'sozialhilfe'; }
+    function medLabels() {
+        const sh = state && state.profile.status === 'sozialhilfe';
+        return {
+            where: sh ? 'Sozialdienst' : 'EL-Stelle',
+            refunded: sh ? 'Rückerstattet' : 'Vergütet',
+            refundedVerb: sh ? 'rückerstattet' : 'vergütet'
+        };
+    }
 
     function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
     function lsSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
@@ -1195,7 +1209,7 @@
         if (!bill) return;
         const msg = setMedicalStatus(bill, MED_NEXT[bill.status] || 'pending');
         saveState();
-        const labels = { pending: 'Offen', submitted: 'Eingereicht', refunded: 'Rückerstattet' };
+        const labels = { pending: 'Offen', submitted: 'Eingereicht', refunded: medLabels().refunded };
         showToast(`Status: ${labels[bill.status]}${msg ? ' – ' + msg : ''}`, bill.status === 'refunded' ? 'success' : 'info');
     }
 
@@ -1250,8 +1264,19 @@
     // =====================================================================
     // RENDERING
     // =====================================================================
+    function updateMedicalTabVisibility() {
+        const show = hasMedicalRefunds(state.profile.status);
+        document.getElementById('dtab-medical').classList.toggle('hidden', !show);
+        document.getElementById('mtab-medical').classList.toggle('hidden', !show);
+        const grid = document.getElementById('mobileNavGrid');
+        grid.classList.toggle('grid-cols-6', show);
+        grid.classList.toggle('grid-cols-5', !show);
+        if (!show && activeTab === 'medical') switchTab('dashboard');
+    }
+
     function renderApp() {
         if (!state) return;
+        updateMedicalTabVisibility();
         renderMonthNav();
         updateHeaderAndProfileControls();
         renderHeroAlert();
@@ -1399,8 +1424,12 @@
             if (expired.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${expired.length} Beleg(e) älter als 15 Monate – Frist wahrscheinlich abgelaufen. Trotzdem bei der EL-Stelle nachfragen.`, tab: 'medical' });
             if (soon.length) items.push({ kind: 'amber', icon: 'fa-hourglass-half', text: `${soon.length} Beleg(e) müssen bald eingereicht werden (nächste Frist: ${formatDate(soon.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
         }
+        if (state.profile.status === 'sozialhilfe') {
+            const old = state.medicalBills.filter(m => m.status === 'pending' && daysBetween(m.date, todayStr()) > 30);
+            if (old.length) items.push({ kind: 'amber', icon: 'fa-hourglass-half', text: `${old.length} Beleg(e) liegen seit über 30 Tagen bei dir. Reiche sie möglichst rasch beim Sozialdienst ein.`, tab: 'medical' });
+        }
         const openBills = state.medicalBills.filter(m => m.status === 'pending');
-        if (openBills.length && state.profile.status !== 'angestellt') {
+        if (openBills.length && hasMedicalRefunds(state.profile.status)) {
             const total = openBills.reduce((s, m) => s + m.amount, 0);
             items.push({ kind: 'slate', icon: 'fa-file-medical', text: `${openBills.length} offene(r) Beleg(e) über ${formatCHF(total)} noch nicht eingereicht.`, tab: 'medical' });
         }
@@ -1538,12 +1567,25 @@
         document.getElementById('medRefundedAmount').textContent = formatCHF(sumBy('refunded'));
 
         const st = state.profile.status;
-        const where = st === 'sozialhilfe' ? 'Sozialdienst' : isELStatus(st) ? 'EL-Stelle' : 'Krankenkasse';
-        document.getElementById('medTabSubtitle').textContent = st === 'sozialhilfe'
-            ? 'Sammle Selbstbehalte und Arztkosten, die der Sozialdienst übernimmt.'
-            : isELStatus(st)
-                ? 'Sammle Selbstbehalte, Franchise und Zahnarztrechnungen für die EL-Stelle. Frist: 15 Monate ab Rechnungsdatum.'
-                : 'Behalte den Überblick über Rechnungen und Rückerstattungen der Krankenkasse.';
+        const L = medLabels();
+        const where = L.where;
+        const sh = st === 'sozialhilfe';
+        document.getElementById('medTabTitle').textContent = sh ? 'Krankheitskosten – Sozialdienst' : 'Krankheitskosten – Rückvergütung EL';
+        document.getElementById('medRefundedLabel').textContent = L.refunded;
+        document.getElementById('medTabSubtitle').textContent = sh
+            ? 'Franchise und Selbstbehalt übernimmt die Sozialhilfe in der Regel. Sammle hier deine Belege und behalte den Überblick.'
+            : 'Vergütung von Krankheits- und Behinderungskosten durch die EL: Franchise, Selbstbehalt, Zahnarzt usw.';
+        document.getElementById('medInfoBox').innerHTML = sh ? `
+            <div class="font-semibold text-white"><i class="fa-solid fa-circle-info text-indigo-400 mr-1"></i> So geht's meistens</div>
+            <ol class="list-decimal list-inside space-y-0.5 text-slate-400">
+                <li>Rechnung bzw. Rückforderungsbeleg an die Krankenkasse schicken.</li>
+                <li>Die Krankenkasse schickt dir eine <strong class="text-slate-300">Leistungsabrechnung</strong>.</li>
+                <li>Diese Abrechnung <strong class="text-slate-300">möglichst rasch</strong> beim Sozialdienst einreichen.</li>
+            </ol>
+            <p class="text-slate-400">Eine feste Frist gibt es meist nicht – aber nicht sammeln! Wichtig ist das Rechnungsdatum: Rechnungen aus der Zeit vor oder nach der Sozialhilfe übernimmt der Sozialdienst in der Regel nicht. Zahnarzt und grössere Behandlungen <strong class="text-slate-300">vorher</strong> mit dem Sozialdienst absprechen. Die genauen Regeln hängen von Kanton und Gemeinde ab.</p>`
+          : `
+            <div class="font-semibold text-white"><i class="fa-solid fa-circle-info text-indigo-400 mr-1"></i> Gut zu wissen</div>
+            <p class="text-slate-400">Belege müssen innert <strong class="text-slate-300">15 Monaten</strong> nach Rechnungsdatum bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch. Die App zeigt dir bei jedem Beleg die Frist an.</p>`;
 
         const container = document.getElementById('medicalList');
         if (!bills.length) {
@@ -1553,7 +1595,7 @@
         const badge = {
             pending: '<span class="bg-amber-950 text-amber-400 border border-amber-800"><i class="fa-regular fa-circle mr-1"></i>Offen</span>',
             submitted: `<span class="bg-indigo-950 text-indigo-300 border border-indigo-800"><i class="fa-solid fa-paper-plane mr-1"></i>Eingereicht (${where})</span>`,
-            refunded: '<span class="bg-emerald-950 text-emerald-400 border border-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Rückerstattet</span>'
+            refunded: `<span class="bg-emerald-950 text-emerald-400 border border-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>${L.refunded}</span>`
         };
         const order = { pending: 0, submitted: 1, refunded: 2 };
         const sorted = [...bills].sort((a, b) => order[a.status] - order[b.status] || b.date.localeCompare(a.date));
@@ -1855,7 +1897,8 @@
         document.getElementById('medDeleteBtn').classList.toggle('hidden', !m);
         const subOpt = document.querySelector('#medStatus option[value="submitted"]');
         const st = state.profile.status;
-        subOpt.textContent = st === 'sozialhilfe' ? 'Beim Sozialdienst eingereicht' : isELStatus(st) ? 'Bei der EL-Stelle eingereicht' : 'Eingereicht';
+        subOpt.textContent = st === 'sozialhilfe' ? 'Beim Sozialdienst eingereicht' : 'Bei der EL-Stelle eingereicht';
+        document.querySelector('#medStatus option[value="refunded"]').textContent = medLabels().refunded;
         openModal('medModal');
     }
 
