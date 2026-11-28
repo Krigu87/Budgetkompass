@@ -146,7 +146,7 @@
         <div class="hidden md:flex space-x-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-5">
             <button onclick="switchTab('dashboard')" id="dtab-dashboard" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> Übersicht</button>
             <button onclick="switchTab('transactions')" id="dtab-transactions" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-list-check"></i> Buchungen</button>
-            <button onclick="switchTab('recurring')" id="dtab-recurring" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> Fixposten</button>
+            <button onclick="switchTab('recurring')" id="dtab-recurring" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> Fixkosten</button>
             <button onclick="switchTab('medical')" id="dtab-medical" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-notes-medical"></i> Krankheitsbelege</button>
             <button onclick="switchTab('analytics')" id="dtab-analytics" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-pie"></i> Statistik</button>
             <button onclick="switchTab('settings')" id="dtab-settings" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-book-bookmark"></i> Ratgeber</button>
@@ -185,7 +185,7 @@
                     </div>
                     <div class="text-2xl font-bold text-emerald-400 tracking-tight" id="dashIncomeDisplay">+CHF 0.00</div>
                     <div class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
-                        <span>davon Fixposten</span>
+                        <span>davon feste Einnahmen</span>
                         <span id="dashFixIncomeVal" class="text-slate-300 font-medium">CHF 0.00</span>
                     </div>
                 </div>
@@ -196,7 +196,7 @@
                     </div>
                     <div class="text-2xl font-bold text-rose-400 tracking-tight" id="dashExpenseDisplay">-CHF 0.00</div>
                     <div class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex justify-between">
-                        <span>davon Fixposten</span>
+                        <span>davon feste Ausgaben</span>
                         <span id="dashFixExpenseVal" class="text-slate-300 font-medium">CHF 0.00</span>
                     </div>
                 </div>
@@ -257,11 +257,11 @@
         <section id="tab-recurring" class="tab-content space-y-4 hidden">
             <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <h2 class="text-base font-bold text-white">Monatliche Fixposten</h2>
+                    <h2 class="text-base font-bold text-white">Monatliche Fixkosten</h2>
                     <p class="text-xs text-slate-400">Werden jeden Monat am gewählten Tag automatisch gebucht (Rente, EL, Lohn, Miete, Krankenkasse, Abos …).</p>
                 </div>
                 <button onclick="openRecurringModal()" class="bg-indigo-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-indigo-500 transition flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid fa-plus"></i> Fixposten hinzufügen
+                    <i class="fa-solid fa-plus"></i> Neuer Eintrag
                 </button>
             </div>
             <div id="recTemplatesBox" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
@@ -482,7 +482,7 @@
         <div id="mobileNavGrid" class="grid grid-cols-6 gap-0.5 text-center">
             <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="text-[9px] font-medium">Home</span></button>
             <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="text-[9px] font-medium">Buchungen</span></button>
-            <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixposten</span></button>
+            <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixkosten</span></button>
             <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="text-[9px] font-medium">Belege</span></button>
             <button onclick="switchTab('analytics')" id="mtab-analytics" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span class="text-[9px] font-medium">Statistik</span></button>
             <button onclick="switchTab('settings')" id="mtab-settings" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="text-[9px] font-medium">Ratgeber</span></button>
@@ -533,7 +533,7 @@
     <div id="recModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <h3 class="font-bold text-base text-white" id="recModalTitle">Fixposten</h3>
+                <h3 class="font-bold text-base text-white" id="recModalTitle">Fixkosten</h3>
                 <button onclick="closeModal('recModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="saveRecurring(event)" class="space-y-3">
@@ -1195,7 +1195,7 @@
             const v2 = (raw.version || 2) < 3;
             return {
                 id: safeId(r.id, 'r'),
-                desc: str(r.desc) || 'Fixposten',
+                desc: str(r.desc) || 'Fixkosten',
                 amount, type,
                 category: str(r.category, 40) || 'Sonstiges',
                 day,
@@ -1501,7 +1501,7 @@
         const where = st === 'sozialhilfe' ? 'dem Sozialdienst' : 'der EL-Stelle';
         const slides = [
             ['fa-compass', 'Willkommen beim Budgetkompass', 'Die App hilft dir, dein Geld im Blick zu behalten – und erinnert dich an wichtige Regeln, z.B. was du melden musst. Alles bleibt auf deinem Handy, nichts wird ins Internet geschickt.'],
-            ['fa-calendar-days', 'Fixposten – einmal eintragen', 'Unter <strong>«Fixposten»</strong> trägst du ein, was jeden Monat gleich ist: Rente, EL, Lohn, Miete, Krankenkasse. Die App bucht das dann jeden Monat automatisch. Mit den <strong>Vorlagen</strong> geht das besonders schnell.'],
+            ['fa-calendar-days', 'Fixkosten – einmal eintragen', 'Unter <strong>«Fixkosten»</strong> trägst du ein, was jeden Monat gleich ist: Rente, EL, Lohn, Miete, Krankenkasse. Die App bucht das dann jeden Monat automatisch. Mit den <strong>Vorlagen</strong> geht das besonders schnell.'],
             ['fa-list-check', 'Ausgaben &amp; Einnahmen', 'Spontane Ausgaben (Einkauf, Apotheke …) erfasst du mit <strong>«Ausgabe erfassen»</strong> auf der Startseite. Dein Kontostand rechnet automatisch mit. Stimmt er einmal nicht mit der Bank überein, tippe auf <strong>«Korrigieren»</strong>.'],
         ];
         if (hasMedicalRefunds(st)) slides.push(['fa-notes-medical', 'Krankheitskosten zurückholen', `Unter <strong>«Belege»</strong> sammelst du Arzt-, Zahnarzt- und Apothekenrechnungen, die du bei ${where} einreichst. Tippe auf den Status, um ihn weiterzuschalten: <strong>Offen → Eingereicht → ${st === 'sozialhilfe' ? 'Rückerstattet' : 'Vergütet'}</strong>. Dann kommt das Geld automatisch auf dein Konto in der App.`]);
@@ -2241,7 +2241,7 @@
         const hint = document.getElementById('txHint');
         const isMedical = tx && tx.source.startsWith('medical');
         hint.classList.toggle('hidden', !(tx && (tx.source === 'recurring' || isMedical)));
-        if (tx && tx.source === 'recurring') hint.textContent = 'Automatische Buchung eines Fixpostens. Änderungen gelten nur für diese eine Buchung.';
+        if (tx && tx.source === 'recurring') hint.textContent = 'Automatische Buchung aus den Fixkosten. Änderungen gelten nur für diese eine Buchung.';
         if (isMedical) hint.textContent = 'Diese Buchung gehört zu einem Krankheitsbeleg. Ändere sie am besten direkt beim Beleg.';
         openModal('txModal');
         if (!tx) setTimeout(() => document.getElementById('txDesc').focus(), 50);
@@ -2310,7 +2310,7 @@
     function openRecurringModal(id = null) {
         const r = id ? state.recurring.find(x => x.id === id) : null;
         document.getElementById('recId').value = r ? r.id : '';
-        document.getElementById('recModalTitle').textContent = r ? 'Fixposten bearbeiten' : 'Neuer Fixposten';
+        document.getElementById('recModalTitle').textContent = r ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
         document.getElementById('recType').value = r ? r.type : 'income';
         document.getElementById('recType').disabled = !!r;
         document.getElementById('recDesc').value = r ? r.desc : '';
@@ -2370,12 +2370,12 @@
         const id = document.getElementById('recId').value;
         const r = state.recurring.find(x => x.id === id);
         if (!r) return;
-        const ok = await showConfirm('Fixposten beenden?', `«${r.desc}» wird ab sofort nicht mehr gebucht. Bisherige Buchungen bleiben erhalten.`, 'Beenden', true);
+        const ok = await showConfirm('Eintrag beenden?', `«${r.desc}» wird ab sofort nicht mehr gebucht. Bisherige Buchungen bleiben erhalten.`, 'Beenden', true);
         if (!ok) return;
         state.recurring = state.recurring.filter(x => x.id !== id);
         closeModal('recModal');
         saveState();
-        showToast('Fixposten beendet.');
+        showToast('Eintrag beendet.');
     }
 
     // ---- Medical ----
@@ -2498,7 +2498,7 @@
             state.profile.setupDone = true;
             firstRunMode = false;
             saveState();
-            showToast('Los geht’s! Tipp: Erfasse zuerst deine Fixposten (Rente, Miete, Krankenkasse).', 'success');
+            showToast('Los geht’s! Tipp: Erfasse zuerst deine Fixkosten (Rente, Miete, Krankenkasse).', 'success');
         }
         closeModal('profileModal');
     }
@@ -2781,7 +2781,7 @@
     let pendingRestore = null;
     async function applyRestoredState(clean) {
         const ok = await showConfirm('Sicherung laden?',
-            `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixposten, ${clean.medicalBills.length} Belege).`, 'Laden', true);
+            `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixkosten-Einträge, ${clean.medicalBills.length} Belege).`, 'Laden', true);
         if (!ok) return;
         state = clean;
         state.profile.setupDone = true;
@@ -2837,7 +2837,7 @@
     }
 
     async function resetData() {
-        const ok = await showConfirm('Alle Daten löschen?', 'Alle Buchungen, Fixposten, Belege und Einstellungen werden von diesem Gerät gelöscht. Mach vorher eine Sicherungskopie, falls du sie noch brauchst.', 'Alles löschen', true);
+        const ok = await showConfirm('Alle Daten löschen?', 'Alle Buchungen, Fixkosten, Belege und Einstellungen werden von diesem Gerät gelöscht. Mach vorher eine Sicherungskopie, falls du sie noch brauchst.', 'Alles löschen', true);
         if (!ok) return;
         const ok2 = await showConfirm('Wirklich?', 'Dieser Schritt kann nicht rückgängig gemacht werden.', 'Ja, endgültig löschen', true);
         if (!ok2) return;
