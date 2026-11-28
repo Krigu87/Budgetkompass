@@ -393,7 +393,7 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-user"></i> Meine Situation</h3>
-                    <p class="text-xs text-slate-400 mt-1 truncate" id="prefsProfileSummary">-</p>
+                    <p class="text-xs text-slate-400 mt-1" id="prefsProfileSummary">-</p>
                 </div>
                 <button onclick="openProfileModal()" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">Ändern</button>
             </div>
@@ -661,7 +661,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1" for="profileChildren">Kinder (minderjährig)</label>
+                        <label class="block text-xs font-medium text-slate-300 mb-1" for="profileChildren" id="profileChildrenLabel">Kinder</label>
                         <select id="profileChildren" onchange="updateProfileSettings()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
                             <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5+</option>
                         </select>
@@ -866,7 +866,7 @@
         closeModal('legalModal');
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); renderPrefs(); }
-    const APP_VERSION = '3.6';
+    const APP_VERSION = '3.7';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1329,6 +1329,12 @@
         return count;
     }
 
+    function householdText() {
+        const p = state.profile;
+        const kids = p.children || 0;
+        return `${p.civilStatus === 'married' ? 'Ehepaar' : 'alleinstehend'}, ${kids === 0 ? 'keine Kinder' : kids === 1 ? '1 Kind' : kids + (kids >= 5 ? '+' : '') + ' Kinder'}`;
+    }
+
     function getELLimits() {
         const married = state.profile.civilStatus === 'married';
         const kids = state.profile.children || 0;
@@ -1565,6 +1571,8 @@
         document.getElementById('profileStatus').value = p.status;
         document.getElementById('profileCivilStatus').value = p.civilStatus;
         document.getElementById('profileChildren').value = String(p.children || 0);
+        document.getElementById('profileChildrenLabel').textContent =
+            isELStatus(p.status) ? 'Kinder mit Kinderrente' : p.status === 'sozialhilfe' ? 'Kinder im Haushalt' : 'Kinder';
         const shInput = document.getElementById('profileShFreibetrag');
         if (document.activeElement !== shInput) shInput.value = p.shFreibetrag ?? '';
         const sugg = getShSuggestion();
@@ -1588,6 +1596,7 @@
                 ? `<div class="font-bold text-amber-400">Für deine Situation fehlt ein Wert</div>
                    <p class="text-slate-400">${esc(d.note || '')} Frag deinen Sozialdienst nach deinem Vermögensfreibetrag und trag ihn oben ein.</p>`
                 : `<div class="font-bold text-amber-400">Dein Vermögensfreibetrag: ${formatCHF(fb)}</div>
+                   <p class="text-slate-300">Berechnet für: <strong>${householdText()}</strong></p>
                    <p class="text-slate-400">${source}${!own && d.note ? ' ' + esc(d.note) : ''}</p>
                    ${own && sug !== null && sug !== fb ? `<p class="text-slate-500">Zum Vergleich, SKOS-Übersicht für Kanton ${p.canton}: ${formatCHF(sug)}</p>` : ''}
                    <p class="text-slate-400">Liegt dein Vermögen darüber, bekommst du in der Regel keine Sozialhilfe, bis es aufgebraucht ist. Vermögensänderungen immer dem Sozialdienst melden.</p>`;
@@ -1595,6 +1604,7 @@
             const el = getELLimits();
             info.innerHTML = `
                 <div class="font-bold text-emerald-400">EL-Freibetrag: ${formatCHF(el.freeLimit)}</div>
+                <p class="text-slate-300">Berechnet für: <strong>${householdText()}</strong>${p.children ? ' (bei der EL zählen nur Kinder mit Anspruch auf eine Kinderrente der IV/AHV – bis 18, in Ausbildung bis 25)' : ''}</p>
                 <p class="text-slate-400">Bis zu diesem Betrag wird kein Vermögen angerechnet. Darüber wird pro Jahr 1/${el.rate} als Einnahme angerechnet. Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein EL-Anspruch (selbst bewohntes Wohneigentum zählt nicht mit).</p>
                 ${p.elMinimum ? '<p class="text-slate-400">Beim Mindestbetrag wird dir nichts gekürzt. Steigt dein Vermögen aber deutlich, kann der Anspruch ganz wegfallen (auch die Krankenkassenprämie) – solche Veränderungen deshalb melden.</p>' : ''}`;
         } else {
@@ -1651,23 +1661,23 @@
                 bg = 'bg-rose-950/80 border-rose-800';
                 icon = '<i class="fa-solid fa-ban text-rose-400 text-2xl"></i>';
                 title = `EL: Vermögensschwelle erreicht – sofort melden (${formatCHF(wealth)})`;
-                message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein Anspruch auf EL${p.elMinimum ? ' – auch die Krankenkassenprämie wird dann nicht mehr bezahlt' : ''} (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
+                message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} (${householdText()}) besteht kein Anspruch auf EL${p.elMinimum ? ' – auch die Krankenkassenprämie wird dann nicht mehr bezahlt' : ''} (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
             } else if (p.elMinimum) {
                 bg = 'bg-indigo-950/80 border-indigo-800';
                 icon = '<i class="fa-solid fa-circle-info text-indigo-400 text-2xl"></i>';
                 title = 'EL: Zahlt deine Krankenkassenprämie (Mindestbetrag)';
-                message = `Dein übriges Einkommen reicht für den Rest, gekürzt wird dir nichts. Gut zu wissen: Steigt dein Vermögen deutlich (${examples}), kann der EL-Anspruch ganz wegfallen – je nach deiner Berechnung schon lange vor ${formatCHF(el.maxLimit)}. Solche Veränderungen deshalb der EL-Stelle melden.`;
+                message = `Dein übriges Einkommen reicht für den Rest, gekürzt wird dir nichts. Gut zu wissen: Steigt dein Vermögen deutlich (${examples}), kann der EL-Anspruch ganz wegfallen – je nach deiner Berechnung schon lange vor der Schwelle von ${formatCHF(el.maxLimit)} (${householdText()}). Solche Veränderungen deshalb der EL-Stelle melden.`;
             } else if (wealth > el.freeLimit) {
                 const yearly = (wealth - el.freeLimit) / el.rate;
                 bg = 'bg-amber-950/80 border-amber-700';
                 icon = '<i class="fa-solid fa-circle-exclamation text-amber-400 text-2xl"></i>';
                 title = `EL: Vermögen wird teilweise angerechnet – Veränderungen melden (${formatCHF(wealth)})`;
-                message = `<strong>Melde Veränderungen deines Vermögens sofort der EL-Stelle</strong> (${examples}). Über dem Freibetrag von ${formatCHF(el.freeLimit)} rechnet die EL-Stelle pro Jahr 1/${el.rate} als Einnahme an – bei dir ca. ${formatCHF(yearly)} pro Jahr (vereinfachte Schätzung). Deine EL wird dadurch kleiner.`;
+                message = `<strong>Melde Veränderungen deines Vermögens sofort der EL-Stelle</strong> (${examples}). Über dem Freibetrag von ${formatCHF(el.freeLimit)} (${householdText()}) rechnet die EL-Stelle pro Jahr 1/${el.rate} als Einnahme an – bei dir ca. ${formatCHF(yearly)} pro Jahr (vereinfachte Schätzung). Deine EL wird dadurch kleiner.`;
             } else if (wealth <= el.freeLimit) {
                 bg = 'bg-emerald-950/60 border-emerald-800';
                 icon = '<i class="fa-solid fa-shield-halved text-emerald-400 text-2xl"></i>';
                 title = 'EL: Kein Vermögen angerechnet';
-                message = `Dein Vermögen liegt unter dem Freibetrag von ${formatCHF(el.freeLimit)}. Krankheitskosten innert 15 Monaten bei der EL-Stelle einreichen!`;
+                message = `Dein Vermögen liegt unter dem Freibetrag von ${formatCHF(el.freeLimit)} (${householdText()}). Krankheitskosten innert 15 Monaten bei der EL-Stelle einreichen!`;
             }
         } else {
             container.classList.add('hidden');
