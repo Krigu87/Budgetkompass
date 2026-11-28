@@ -31,6 +31,17 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
         .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+        /* Bessere Lesbarkeit (Einstellungen) */
+        html.large-text { font-size: 112.5%; }
+        html.large-text .text-\[9px\]  { font-size: 11px; }
+        html.large-text .text-\[10px\] { font-size: 12px; }
+        html.large-text .text-\[11px\] { font-size: 13px; }
+        html.high-contrast .text-slate-300 { color: #f1f5f9; }
+        html.high-contrast .text-slate-400 { color: #e2e8f0; }
+        html.high-contrast .text-slate-500 { color: #cbd5e1; }
+        html.high-contrast .text-slate-600 { color: #cbd5e1; }
+        html.high-contrast .border-slate-800, html.high-contrast .border-slate-800\/80 { border-color: #64748b; }
+        html.high-contrast body::before { display: none; }
         /* Dezenter Kompass im Hintergrund (passend zum Logo) */
         body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
             background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23fff'%3E%3Ccircle cx='100' cy='100' r='90' stroke-width='3'/%3E%3Ccircle cx='100' cy='100' r='70' stroke-width='1.5' stroke-dasharray='2 6'/%3E%3Cpath d='M100 15 L108 100 L100 185 L92 100 Z' stroke-width='2'/%3E%3Cpath d='M15 100 L100 92 L185 100 L100 108 Z' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat 50% 60% / min(120vw, 900px); }
@@ -53,6 +64,12 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-24 md:pb-8">
+    <script>
+        // Lesbarkeits-Einstellungen sofort anwenden (kein Flackern)
+        try { const _p = JSON.parse(localStorage.getItem('budgetkompass_prefs') || '{}');
+              if (_p.largeText) document.documentElement.classList.add('large-text');
+              if (_p.highContrast) document.documentElement.classList.add('high-contrast'); } catch (e) {}
+    </script>
 
     <!-- ==================== SPLASH SCREEN ==================== -->
     <div id="splash" onclick="hideSplash()" class="fixed inset-0 z-[200] flex items-center justify-center p-8" style="background:#0f2033">
@@ -97,6 +114,9 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <button onclick="openTour()" id="headerHelpBtn" title="Kurze Einführung" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors text-xs">
+                    <i class="fa-solid fa-circle-question text-sm"></i>
+                </button>
                 <button id="headerLockBtn" onclick="lockApp()" title="App sperren" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors text-xs">
                     <i class="fa-solid fa-lock text-sm"></i>
                 </button>
@@ -238,6 +258,11 @@
                     <i class="fa-solid fa-plus"></i> Fixposten hinzufügen
                 </button>
             </div>
+            <div id="recTemplatesBox" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                <h3 class="text-xs font-bold text-slate-300 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> Schnellstart: Vorlagen</h3>
+                <p class="text-[11px] text-slate-500">Antippen, Betrag eintragen, fertig.</p>
+                <div id="recTemplates" class="flex flex-wrap gap-2"></div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
                     <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3 flex items-center justify-between gap-2">
@@ -301,6 +326,14 @@
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
                 <h3 class="text-xs font-bold text-slate-300 mb-3">Ausgaben nach Kategorie</h3>
                 <div id="categoryTable" class="space-y-1.5 text-xs"></div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="shiftYear(-1)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" title="Vorheriges Jahr"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                    <h3 class="text-xs font-bold text-slate-300">Jahresübersicht <span id="yearLabel"></span></h3>
+                    <button onclick="shiftYear(1)" id="yearNextBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" title="Nächstes Jahr"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                </div>
+                <div id="yearTable" class="text-xs"></div>
             </div>
         </section>
 
@@ -369,6 +402,11 @@
                         </ul>
                     </div>
 
+                    <div class="bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-800/70 space-y-1.5">
+                        <h4 class="font-bold text-emerald-300 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-life-ring"></i> Rückforderung, Nachzahlung oder EL fällt weg? Hol dir Hilfe!</h4>
+                        <p class="text-[11px] text-slate-300">Bei rückwirkenden Renten, Rückforderungen der EL oder hohen Krankenkassen-Rechnungen gibt es oft Möglichkeiten, die man allein nicht kennt – zum Beispiel <strong>rückwirkende Prämienverbilligung</strong> oder <strong>zusätzlich anrechenbare Kosten</strong> (etwa Fahrkosten mit Arztzeugnis). Lass solche Fälle unbedingt von einer Fachstelle prüfen, bevor du bezahlst. Die Beratung ist kostenlos.</p>
+                    </div>
+
                     <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
                         <h4 class="font-bold text-indigo-400 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-hands-holding-circle"></i> Wo bekomme ich Hilfe?</h4>
                         <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
@@ -396,6 +434,11 @@
                 <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-2"><i class="fa-solid fa-sliders"></i> Einstellungen</h3>
                 <div id="prefsToggles" class="divide-y divide-slate-800"></div>
             </div>
+
+            <button onclick="openTour()" class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between text-left hover:border-slate-600">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-circle-question text-indigo-300 text-lg"></i><span><span class="block text-xs font-bold text-slate-200">Kurze Einführung anzeigen</span><span class="block text-[11px] text-slate-500">So funktioniert die App – in einer Minute</span></span></span>
+                <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
+            </button>
 
             <!-- SECURITY -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
@@ -676,6 +719,7 @@
                     <p class="text-[10px] text-slate-500 mt-1">Du kannst das später jederzeit unter «Korrigieren» anpassen.</p>
                 </div>
                 <div id="profileFreibetragInfo" class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-xs text-slate-300 space-y-1"></div>
+                <p id="firstRunTourHint" class="hidden text-[11px] text-slate-400"><i class="fa-solid fa-circle-question text-indigo-300 mr-1"></i> Tipp: Oben rechts beim <strong>?</strong> findest du jederzeit eine kurze Einführung.</p>
                 <p id="firstRunLegal" class="hidden text-[11px] text-slate-400">Diese App ist ein privates Hilfsmittel und keine Rechtsberatung. Mit der Nutzung akzeptierst du den <button type="button" onclick="openLegal(false)" class="underline text-indigo-300">Haftungsausschluss</button>.</p>
             </div>
             <div class="pt-2 flex justify-end">
@@ -736,6 +780,26 @@
             </div>
             <div class="pt-2 flex justify-end">
                 <button type="button" id="legalOkBtn" onclick="confirmLegal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Verstanden</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EINFÜHRUNG -->
+    <div id="tourModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <span class="text-[11px] text-slate-500" id="tourCounter">1 / 6</span>
+                <button onclick="closeModal('tourModal')" class="text-slate-400 hover:text-white" title="Schliessen"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="text-center space-y-3 min-h-[220px]">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-950 border border-emerald-800 text-emerald-300 flex items-center justify-center text-2xl"><i id="tourIcon" class="fa-solid fa-compass"></i></div>
+                <h3 class="font-bold text-base text-white" id="tourTitle"></h3>
+                <p class="text-xs text-slate-300 leading-relaxed text-left" id="tourText"></p>
+            </div>
+            <div class="flex justify-center gap-1.5" id="tourDots"></div>
+            <div class="flex justify-between gap-2">
+                <button type="button" id="tourPrev" onclick="tourStep(-1)" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Zurück</button>
+                <button type="button" id="tourNext" onclick="tourStep(1)" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Weiter</button>
             </div>
         </div>
     </div>
@@ -808,8 +872,10 @@
     // CONSTANTS
     // =====================================================================
     const STORAGE_PREFS = 'budgetkompass_prefs';
-    const PREF_DEFAULTS = { splash: true, calendarPrompt: true, reportHints: true, backupReminder: true };
+    const PREF_DEFAULTS = { largeText: false, highContrast: false, splash: true, calendarPrompt: true, reportHints: true, backupReminder: true };
     const PREF_LABELS = {
+        largeText: ['Grössere Schrift', 'Alle Texte etwas grösser'],
+        highContrast: ['Mehr Kontrast', 'Hellere Schrift, deutlichere Ränder, kein Hintergrundbild'],
         splash: ['Startanimation', 'Logo-Animation beim Öffnen der App'],
         calendarPrompt: ['Kalender-Erinnerung anbieten', 'Bei neuen EL-Belegen fragen, ob ein Kalendereintrag für die Frist erstellt werden soll'],
         reportHints: ['Hinweise zu Meldepflichten', 'Erinnern, wenn eine Eingabe gemeldet werden muss (z.B. Geschenk, Mietänderung)'],
@@ -845,8 +911,12 @@
         }
         closeModal('legalModal');
     }
-    function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); renderPrefs(); }
-    const APP_VERSION = '3.7';
+    function applyDisplayPrefs() {
+        document.documentElement.classList.toggle('large-text', !!prefs.largeText);
+        document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
+    }
+    function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
+    const APP_VERSION = '3.8';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1404,6 +1474,38 @@
         showToast(`Status: ${labels[bill.status]}${msg ? ' – ' + msg : ''}`, bill.status === 'refunded' ? 'success' : 'info');
     }
 
+    // ---- Einführung (startet nur auf Wunsch: ?-Knopf oder Einstellungen) ----
+    let tourIdx = 0;
+    function tourSlides() {
+        const st = state ? state.profile.status : 'iv_el';
+        const where = st === 'sozialhilfe' ? 'dem Sozialdienst' : 'der EL-Stelle';
+        const slides = [
+            ['fa-compass', 'Willkommen beim Budgetkompass', 'Die App hilft dir, dein Geld im Blick zu behalten – und erinnert dich an wichtige Regeln, z.B. was du melden musst. Alles bleibt auf deinem Handy, nichts wird ins Internet geschickt.'],
+            ['fa-calendar-days', 'Fixposten – einmal eintragen', 'Unter <strong>«Fixposten»</strong> trägst du ein, was jeden Monat gleich ist: Rente, EL, Lohn, Miete, Krankenkasse. Die App bucht das dann jeden Monat automatisch. Mit den <strong>Vorlagen</strong> geht das besonders schnell.'],
+            ['fa-list-check', 'Ausgaben &amp; Einnahmen', 'Spontane Ausgaben (Einkauf, Apotheke …) erfasst du mit <strong>«Ausgabe erfassen»</strong> auf der Startseite. Dein Kontostand rechnet automatisch mit. Stimmt er einmal nicht mit der Bank überein, tippe auf <strong>«Korrigieren»</strong>.'],
+        ];
+        if (hasMedicalRefunds(st)) slides.push(['fa-notes-medical', 'Krankheitskosten zurückholen', `Unter <strong>«Belege»</strong> sammelst du Arzt-, Zahnarzt- und Apothekenrechnungen, die du bei ${where} einreichst. Tippe auf den Status, um ihn weiterzuschalten: <strong>Offen → Eingereicht → ${st === 'sozialhilfe' ? 'Rückerstattet' : 'Vergütet'}</strong>. Dann kommt das Geld automatisch auf dein Konto in der App.`]);
+        slides.push(['fa-triangle-exclamation', 'Meldepflichten im Blick', 'Oben auf der Startseite zeigt dir die App in Farbe, wie es um dein Vermögen steht – grün, gelb oder rot. Im <strong>«Ratgeber»</strong> steht, was du wann melden musst. Im Zweifel: lieber einmal zu viel melden.']);
+        slides.push(['fa-shield-halved', 'Sicher &amp; geschützt', 'Unter <strong>Einstellungen</strong> (Zahnrad oben) kannst du eine <strong>PIN</strong> oder deinen <strong>Fingerabdruck</strong> einrichten und eine <strong>Sicherung</strong> machen – damit nichts verloren geht, wenn das Handy kaputt geht. Dort kannst du auch die Schrift grösser stellen.']);
+        return slides;
+    }
+    function openTour() { tourIdx = 0; renderTour(); openModal('tourModal'); }
+    function tourStep(d) {
+        const n = tourSlides().length;
+        if (tourIdx + d >= n) { closeModal('tourModal'); return; }
+        tourIdx = Math.max(0, tourIdx + d); renderTour();
+    }
+    function renderTour() {
+        const slides = tourSlides(); const [icon, title, text] = slides[tourIdx];
+        document.getElementById('tourIcon').className = 'fa-solid ' + icon;
+        document.getElementById('tourTitle').innerHTML = title;
+        document.getElementById('tourText').innerHTML = text;
+        document.getElementById('tourCounter').textContent = `${tourIdx + 1} / ${slides.length}`;
+        document.getElementById('tourDots').innerHTML = slides.map((_, i) => `<span class="w-2 h-2 rounded-full ${i === tourIdx ? 'bg-emerald-400' : 'bg-slate-700'}"></span>`).join('');
+        document.getElementById('tourPrev').classList.toggle('invisible', tourIdx === 0);
+        document.getElementById('tourNext').textContent = tourIdx === slides.length - 1 ? 'Fertig' : 'Weiter';
+    }
+
     // ---- Calendar reminder (.ics file, only after the user agrees) ----
     function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
     function reminderDateFor(bill) {
@@ -1802,7 +1904,38 @@
             : `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-500 text-xs">Keine Buchungen in ${formatMonth(selectedMonth)}.</div>`;
     }
 
+    // Vorlagen je nach Situation: [Art, Bezeichnung, Kategorie]
+    function recurringTemplates() {
+        const st = state.profile.status;
+        const I = 'income', E = 'expense';
+        const common = [[E, 'Miete inkl. Nebenkosten', 'Wohnen'], [E, 'Krankenkasse', 'Krankenkasse'], [E, 'Handy / Internet', 'Telefon & Internet'], [E, 'Strom', 'Wohnen'], [E, 'ÖV-Abo', 'Transport']];
+        const byStatus = {
+            iv_el: [[I, 'IV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente']],
+            ahv_el: [[I, 'AHV-Rente', 'Rente'], [I, 'Ergänzungsleistungen', 'Ergänzungsleistungen'], [I, 'Pensionskasse', 'Rente']],
+            iv: [[I, 'IV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente']],
+            ahv: [[I, 'AHV-Rente', 'Rente'], [I, 'Pensionskasse', 'Rente']],
+            sozialhilfe: [[I, 'Sozialhilfe', 'Sozialhilfe']],
+            angestellt: [[I, 'Lohn', 'Lohn']]
+        };
+        const have = new Set(state.recurring.map(r => r.desc.toLowerCase()));
+        return [...(byStatus[st] || []), ...common].filter(t => !have.has(t[1].toLowerCase()));
+    }
+    function useTemplate(i) {
+        const t = recurringTemplates()[i];
+        if (!t) return;
+        openRecurringModal();
+        document.getElementById('recType').value = t[0];
+        document.getElementById('recDesc').value = t[1];
+        fillRecurringCategories(t[2]);
+        setTimeout(() => document.getElementById('recAmount').focus(), 50);
+    }
+
     function renderRecurringTab() {
+        const tpl = recurringTemplates();
+        document.getElementById('recTemplatesBox').classList.toggle('hidden', tpl.length === 0);
+        document.getElementById('recTemplates').innerHTML = tpl.map((t, i) => `
+            <button onclick="useTemplate(${i})" class="px-3 py-1.5 rounded-xl text-xs font-medium border ${t[0] === 'income' ? 'border-emerald-800 text-emerald-300 bg-emerald-950/40' : 'border-rose-800 text-rose-300 bg-rose-950/40'} hover:opacity-80">
+                <i class="fa-solid fa-plus text-[10px] mr-1"></i>${esc(t[1])}</button>`).join('');
         const row = (r) => `
             <button onclick="openRecurringModal('${esc(r.id)}')" class="w-full text-left bg-slate-950 border border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs hover:border-slate-600 transition">
                 <div class="min-w-0">
@@ -1943,7 +2076,54 @@
         document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherung: ${formatDate(lb)}` : 'Noch keine Sicherung erstellt.';
     }
 
+    let selectedYear = Number(todayStr().slice(0, 4));
+    function shiftYear(d) {
+        const y = selectedYear + d;
+        if (y > Number(todayStr().slice(0, 4))) return;
+        selectedYear = y; renderYearOverview();
+    }
+    function renderYearOverview() {
+        const el = document.getElementById('yearTable');
+        if (!el) return;
+        const y = String(selectedYear);
+        document.getElementById('yearLabel').textContent = y;
+        document.getElementById('yearNextBtn').classList.toggle('invisible', selectedYear >= Number(todayStr().slice(0, 4)));
+        const tx = state.transactions.filter(t => t.date.startsWith(y));
+        const sum = (arr) => round2(arr.reduce((s, t) => s + t.amount, 0));
+        let rows = '', totI = 0, totE = 0;
+        for (let m = 1; m <= 12; m++) {
+            const mk = `${y}-${pad2(m)}`;
+            const list = tx.filter(t => t.date.startsWith(mk));
+            if (!list.length && mk > monthKey(todayStr())) continue;
+            const inc = sum(list.filter(t => t.type === 'income')), exp = sum(list.filter(t => t.type === 'expense'));
+            totI += inc; totE += exp;
+            const net = round2(inc - exp);
+            rows += `<tr class="border-t border-slate-800/80"><td class="py-1.5 text-slate-300">${MONTH_NAMES[m - 1].slice(0, 3)}</td>
+                <td class="py-1.5 text-right text-emerald-400">${inc ? formatCHF(inc) : '–'}</td>
+                <td class="py-1.5 text-right text-rose-400">${exp ? formatCHF(exp) : '–'}</td>
+                <td class="py-1.5 text-right font-semibold ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${inc || exp ? (net >= 0 ? '+' : '') + formatCHF(net) : '–'}</td></tr>`;
+        }
+        const refunds = sum(tx.filter(t => t.source === 'medical-refund'));
+        const byCat = {};
+        tx.filter(t => t.type === 'income').forEach(t => { byCat[t.category] = round2((byCat[t.category] || 0) + t.amount); });
+        const net = round2(totI - totE);
+        el.innerHTML = !tx.length ? `<div class="text-slate-500">Keine Buchungen im Jahr ${y}.</div>` : `
+            <div class="overflow-x-auto"><table class="w-full min-w-[300px]">
+                <thead><tr class="text-[10px] text-slate-500 uppercase"><th class="text-left font-medium pb-1">Monat</th><th class="text-right font-medium pb-1">Einnahmen</th><th class="text-right font-medium pb-1">Ausgaben</th><th class="text-right font-medium pb-1">Saldo</th></tr></thead>
+                <tbody>${rows}</tbody>
+                <tfoot><tr class="border-t-2 border-slate-600 font-bold"><td class="pt-2 text-white">Total</td>
+                    <td class="pt-2 text-right text-emerald-400">${formatCHF(totI)}</td><td class="pt-2 text-right text-rose-400">${formatCHF(totE)}</td>
+                    <td class="pt-2 text-right ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${(net >= 0 ? '+' : '') + formatCHF(net)}</td></tr></tfoot>
+            </table></div>
+            <div class="mt-3 pt-3 border-t border-slate-800 space-y-1">
+                <div class="text-[10px] text-slate-500 uppercase">Einnahmen nach Art</div>
+                ${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="flex justify-between"><span class="text-slate-300">${esc(c)}</span><span class="text-white">${formatCHF(v)}</span></div>`).join('')}
+                ${refunds ? `<div class="flex justify-between pt-1 text-emerald-300"><span><i class="fa-solid fa-notes-medical mr-1"></i>davon zurückerhaltene Krankheitskosten</span><span>${formatCHF(refunds)}</span></div>` : ''}
+            </div>`;
+    }
+
     function renderAnalyticsCharts() {
+        renderYearOverview();
         if (typeof Chart === 'undefined') return;
         const pieCtx = document.getElementById('categoryPieChart');
         const barCtx = document.getElementById('incomeExpenseBarChart');
@@ -2277,6 +2457,7 @@
         firstRunMode = first;
         document.getElementById('firstRunBalanceWrap').classList.toggle('hidden', !first);
         document.getElementById('firstRunLegal').classList.toggle('hidden', !first);
+        document.getElementById('firstRunTourHint').classList.toggle('hidden', !first);
         document.getElementById('profileModalTitle').innerHTML = first
             ? '<i class="fa-solid fa-hand-sparkles text-emerald-400"></i> Willkommen beim Budgetkompass'
             : '<i class="fa-solid fa-user-gear text-indigo-400"></i> Profil';
@@ -2697,6 +2878,7 @@
     window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('appVersion').textContent = APP_VERSION;
         prefs = loadPrefs();
+        applyDisplayPrefs();
         if (!prefs.splash) hideSplash();
         init();
         if (prefs.legalAccepted !== LEGAL_VERSION) openLegal(true);
