@@ -946,7 +946,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.16';
+    const APP_VERSION = '3.17';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1805,8 +1805,10 @@
         if (isELStatus(state.profile.status)) {
             const urgent = state.medicalBills.map(m => ({ m, d: getDeadlineInfo(m) })).filter(x => x.d && x.d.left <= 60);
             const expired = urgent.filter(x => x.d.left < 0);
-            const soon = urgent.filter(x => x.d.left >= 0);
+            const critical = urgent.filter(x => x.d.left >= 0 && x.d.left <= 30);
+            const soon = urgent.filter(x => x.d.left > 30);
             if (expired.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${expired.length} Beleg(e) älter als 15 Monate – Frist wahrscheinlich abgelaufen. Trotzdem bei der EL-Stelle nachfragen.`, tab: 'medical' });
+            if (critical.length) items.push({ kind: 'rose', icon: 'fa-hourglass-end', text: `${critical.length} Beleg(e) dringend einreichen – Frist in weniger als 30 Tagen (nächste: ${formatDate(critical.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
             if (soon.length) items.push({ kind: 'amber', icon: 'fa-hourglass-half', text: `${soon.length} Beleg(e) müssen bald eingereicht werden (nächste Frist: ${formatDate(soon.sort((a, b) => a.d.left - b.d.left)[0].d.deadline)}).`, tab: 'medical' });
         }
         if (state.profile.status === 'sozialhilfe') {
@@ -2019,7 +2021,7 @@
             const dl = getDeadlineInfo(m);
             let dlHtml = '';
             if (dl) {
-                const cls = dl.left < 0 ? 'text-rose-400' : dl.left <= 60 ? 'text-amber-400' : 'text-slate-500';
+                const cls = dl.left <= 30 ? 'text-rose-400 font-semibold' : dl.left <= 60 ? 'text-amber-400 font-semibold' : 'text-slate-400';
                 const txt = dl.left < 0 ? `Frist abgelaufen am ${formatDate(dl.deadline)}` : `Einreichen bis ${formatDate(dl.deadline)} (noch ${dl.left} Tage)`;
                 dlHtml = `<div class="text-[10px] mt-1 ${cls}"><i class="fa-solid fa-hourglass-half mr-1"></i>${txt}</div>`;
             }
