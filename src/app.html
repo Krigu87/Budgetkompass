@@ -31,6 +31,10 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
         .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+        /* Dezenter Kompass im Hintergrund (passend zum Logo) */
+        body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23fff'%3E%3Ccircle cx='100' cy='100' r='90' stroke-width='3'/%3E%3Ccircle cx='100' cy='100' r='70' stroke-width='1.5' stroke-dasharray='2 6'/%3E%3Cpath d='M100 15 L108 100 L100 185 L92 100 Z' stroke-width='2'/%3E%3Cpath d='M15 100 L100 92 L185 100 L100 108 Z' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat 50% 60% / min(120vw, 900px); }
+        main { position: relative; z-index: 1; }
         /* Splash: logo opens up, then the app fades in */
         @keyframes splashIn {
             0%   { opacity: 0; transform: scale(0.55) rotate(-12deg); filter: blur(6px); }
@@ -305,7 +309,7 @@
 
             <div class="bg-amber-950/40 border border-amber-800/60 rounded-2xl p-3.5 text-[11px] text-amber-200 leading-relaxed">
                 <i class="fa-solid fa-circle-info mr-1"></i>
-                <strong>Wichtig:</strong> Dieser Ratgeber ist eine vereinfachte Übersicht (Stand: November 2026) und <strong>keine Rechtsberatung</strong>. Massgebend sind deine Verfügungen und die Auskünfte deiner EL-Stelle bzw. deines Sozialdienstes. Im Zweifel: lieber einmal zu viel melden als einmal zu wenig. <button onclick="openModal('legalModal')" class="underline font-semibold">Haftungsausschluss lesen</button>
+                <strong>Wichtig:</strong> Dieser Ratgeber ist eine vereinfachte Übersicht (Stand: November 2026) und <strong>keine Rechtsberatung</strong>. Massgebend sind deine Verfügungen und die Auskünfte deiner EL-Stelle bzw. deines Sozialdienstes. Im Zweifel: lieber einmal zu viel melden als einmal zu wenig. <button onclick="openLegal(false)" class="underline font-semibold">Haftungsausschluss lesen</button>
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
@@ -420,7 +424,7 @@
 
         <footer class="text-center text-[10px] text-slate-500 mt-8 space-y-1">
             <p>Budgetkompass Schweiz · Version <span id="appVersion"></span> · werbefrei · Daten bleiben auf deinem eigenen Gerät · keine Rechtsberatung</p>
-            <p><button onclick="openModal('legalModal')" class="underline hover:text-slate-300">Haftungsausschluss &amp; Datenschutz</button></p>
+            <p><button onclick="openLegal(false)" class="underline hover:text-slate-300">Haftungsausschluss &amp; Datenschutz</button></p>
         </footer>
     </main>
 
@@ -657,6 +661,10 @@
                         </select>
                     </div>
                 </div>
+                <label id="elMinWrap" class="hidden flex items-start gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+                    <input type="checkbox" id="profileElMin" onchange="updateProfileSettings()" class="mt-0.5 accent-emerald-500">
+                    <span>Ich erhalte nur noch den <strong>Mindestbetrag der EL</strong><br><span class="text-[11px] text-slate-500">Die EL zahlt dir im Wesentlichen nur noch die Krankenkassenprämie (und Krankheitskosten), weil dein Einkommen sonst ausreicht. Steht so in deiner EL-Verfügung.</span></span>
+                </label>
                 <div id="shFreibetragWrap" class="hidden">
                     <label class="block text-xs font-medium text-slate-300 mb-1" for="profileShFreibetrag">Eigener Vermögensfreibetrag (nur falls dein Sozialdienst etwas anderes sagt)</label>
                     <input type="number" step="1" min="0" max="1000000" inputmode="decimal" id="profileShFreibetrag" oninput="updateProfileSettings()" placeholder="Betrag eintragen" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
@@ -668,7 +676,7 @@
                     <p class="text-[10px] text-slate-500 mt-1">Du kannst das später jederzeit unter «Korrigieren» anpassen.</p>
                 </div>
                 <div id="profileFreibetragInfo" class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-xs text-slate-300 space-y-1"></div>
-                <p id="firstRunLegal" class="hidden text-[11px] text-slate-400">Diese App ist ein privates Hilfsmittel und keine Rechtsberatung. Mit der Nutzung akzeptierst du den <button type="button" onclick="openModal('legalModal')" class="underline text-indigo-300">Haftungsausschluss</button>.</p>
+                <p id="firstRunLegal" class="hidden text-[11px] text-slate-400">Diese App ist ein privates Hilfsmittel und keine Rechtsberatung. Mit der Nutzung akzeptierst du den <button type="button" onclick="openLegal(false)" class="underline text-indigo-300">Haftungsausschluss</button>.</p>
             </div>
             <div class="pt-2 flex justify-end">
                 <button type="button" onclick="closeProfileModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Fertig</button>
@@ -701,9 +709,10 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-slate-800 pb-3">
                 <h3 class="font-bold text-base text-white flex items-center gap-2"><i class="fa-solid fa-scale-balanced text-indigo-400"></i> Haftungsausschluss &amp; Datenschutz</h3>
-                <button onclick="closeModal('legalModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button id="legalCloseX" onclick="closeModal('legalModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="text-xs text-slate-300 leading-relaxed space-y-3">
+                <p id="legalIntro" class="hidden bg-amber-950/50 border border-amber-800/60 text-amber-200 rounded-xl p-3">Bitte lies diese Hinweise, bevor du die App nutzt. Mit «Gelesen und verstanden» bestätigst du, dass du sie zur Kenntnis genommen hast.</p>
                 <div>
                     <h4 class="font-bold text-white mb-1">Keine Rechts- oder Finanzberatung</h4>
                     <p>Budgetkompass Schweiz ist ein privates, kostenloses Hilfsmittel zur persönlichen Budgetplanung. Die Informationen im Ratgeber, die Hinweise zu Meldepflichten und die angezeigten Grenzwerte sind vereinfachte, allgemeine Angaben. Sie ersetzen keine Beratung durch Fachpersonen und sind nicht auf deinen Einzelfall zugeschnitten.</p>
@@ -726,7 +735,7 @@
                 </div>
             </div>
             <div class="pt-2 flex justify-end">
-                <button type="button" onclick="closeModal('legalModal')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Verstanden</button>
+                <button type="button" id="legalOkBtn" onclick="confirmLegal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Verstanden</button>
             </div>
         </div>
     </div>
@@ -808,12 +817,36 @@
     };
     function loadPrefs() {
         try { const p = JSON.parse(lsGet(STORAGE_PREFS) || '{}'); const out = { ...PREF_DEFAULTS };
-              for (const k of Object.keys(PREF_DEFAULTS)) if (typeof p[k] === 'boolean') out[k] = p[k]; return out; }
+              for (const k of Object.keys(PREF_DEFAULTS)) if (typeof p[k] === 'boolean') out[k] = p[k];
+              out.legalAccepted = typeof p.legalAccepted === 'string' ? p.legalAccepted : null;
+              out.legalAcceptedAt = isValidDate(p.legalAcceptedAt) ? p.legalAcceptedAt : null;
+              return out; }
         catch (e) { return { ...PREF_DEFAULTS }; }
     }
     let prefs = null; // loaded at start
+    const LEGAL_VERSION = '1'; // bei wesentlichen Änderungen am Text erhöhen -> muss erneut bestätigt werden
+    let legalMandatory = false;
+    function openLegal(mandatory) {
+        legalMandatory = !!mandatory;
+        const m = document.getElementById('legalModal');
+        document.getElementById('legalIntro').classList.toggle('hidden', !legalMandatory);
+        document.getElementById('legalCloseX').classList.toggle('hidden', legalMandatory);
+        document.getElementById('legalOkBtn').textContent = legalMandatory ? 'Gelesen und verstanden' : 'Verstanden';
+        m.classList.toggle('z-[70]', !legalMandatory);
+        m.classList.toggle('z-[105]', legalMandatory);
+        m.classList.remove('hidden');
+    }
+    function confirmLegal() {
+        if (legalMandatory) {
+            prefs.legalAccepted = LEGAL_VERSION;
+            prefs.legalAcceptedAt = todayStr();
+            lsSet(STORAGE_PREFS, JSON.stringify(prefs));
+            legalMandatory = false;
+        }
+        closeModal('legalModal');
+    }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); renderPrefs(); }
-    const APP_VERSION = '3.4';
+    const APP_VERSION = '3.5';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -993,7 +1026,7 @@
             version: STATE_VERSION,
             profile: {
                 status: 'iv_el', canton: 'BE', civilStatus: 'single', children: 0,
-                shFreibetrag: null, balance: 0, balanceDate: null, balanceSetAt: 0, setupDone: false
+                shFreibetrag: null, elMinimum: false, balance: 0, balanceDate: null, balanceSetAt: 0, setupDone: false
             },
             transactions: [],
             recurring: [],
@@ -1030,6 +1063,7 @@
         s.profile.canton = oneOf(p.canton, CANTONS.map(c => c[0]), 'BE');
         s.profile.civilStatus = oneOf(p.civilStatus, ['single', 'married'], 'single');
         s.profile.children = Math.min(5, Math.max(0, parseInt(p.children, 10) || 0));
+        s.profile.elMinimum = p.elMinimum === true;
         s.profile.shFreibetrag = p.shFreibetrag === null || p.shFreibetrag === undefined || p.shFreibetrag === '' ? null : num(p.shFreibetrag, 0, 1e6);
         if ((raw.version || 2) < 3) {
             s.profile.balance = num(p.wealth, -1e7, 1e8) ?? 0;
@@ -1452,6 +1486,9 @@
             mTab.classList.add('text-emerald-400');
         }
         const showMonthNav = ['dashboard', 'transactions', 'analytics'].includes(tabId);
+        // Status-Meldung und Hinweise nur auf der Startseite
+        if (state) renderHeroAlert();
+        document.getElementById('noticeBox').classList.toggle('hidden', tabId !== 'dashboard');
         document.getElementById('monthNav').classList.toggle('hidden', !showMonthNav);
         if (tabId === 'analytics') renderAnalyticsCharts();
         window.scrollTo({ top: 0 });
@@ -1513,6 +1550,8 @@
         const sugg = getShSuggestion();
         shInput.placeholder = sugg !== null ? `leer lassen = ${formatCHF(sugg)} (Kanton ${p.canton})` : 'Betrag eintragen';
         document.getElementById('shFreibetragWrap').classList.toggle('hidden', p.status !== 'sozialhilfe');
+        document.getElementById('elMinWrap').classList.toggle('hidden', !isELStatus(p.status));
+        document.getElementById('profileElMin').checked = !!p.elMinimum;
 
         document.getElementById('headerCantonBadge').textContent = `Kanton ${p.canton} • ${STATUS_LABELS[p.status] || ''}`;
         document.getElementById('headerLockBtn').classList.toggle('hidden', !cryptoKey);
@@ -1536,7 +1575,8 @@
             const el = getELLimits();
             info.innerHTML = `
                 <div class="font-bold text-emerald-400">EL-Freibetrag: ${formatCHF(el.freeLimit)}</div>
-                <p class="text-slate-400">Bis zu diesem Betrag wird kein Vermögen angerechnet. Darüber wird pro Jahr 1/${el.rate} als Einnahme angerechnet. Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein EL-Anspruch (selbst bewohntes Wohneigentum zählt nicht mit).</p>`;
+                <p class="text-slate-400">Bis zu diesem Betrag wird kein Vermögen angerechnet. Darüber wird pro Jahr 1/${el.rate} als Einnahme angerechnet. Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein EL-Anspruch (selbst bewohntes Wohneigentum zählt nicht mit).</p>
+                ${p.elMinimum ? '<p class="text-slate-400">Mit dem Mindestbetrag ändert mehr Vermögen deine EL nicht direkt – es kann aber dazu führen, dass der Anspruch ganz wegfällt. Veränderungen musst du weiterhin melden.</p>' : ''}`;
         } else {
             info.innerHTML = `<div class="font-bold text-indigo-300">Budget-Modus</div>
                 <p class="text-slate-400">Ohne EL oder Sozialhilfe zeigt die App keine Vermögensgrenzen an. Alle Budget-Funktionen stehen dir voll zur Verfügung.</p>`;
@@ -1551,6 +1591,7 @@
         p.children = parseInt(document.getElementById('profileChildren').value, 10) || 0;
         const fbRaw = document.getElementById('profileShFreibetrag').value;
         p.shFreibetrag = fbRaw === '' ? null : Math.max(0, parseAmount(fbRaw) || 0);
+        p.elMinimum = document.getElementById('profileElMin').checked;
         saveState();
     }
 
@@ -1585,28 +1626,39 @@
             }
         } else if (isELStatus(p.status)) {
             const el = getELLimits();
+            const examples = 'z.B. eine Nachzahlung, Erbschaft, Schenkung oder einen grösseren Verkauf';
             if (wealth >= el.maxLimit) {
                 bg = 'bg-rose-950/80 border-rose-800';
                 icon = '<i class="fa-solid fa-ban text-rose-400 text-2xl"></i>';
-                title = `Achtung: EL-Vermögensschwelle erreicht (${formatCHF(wealth)})`;
-                message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein Anspruch auf EL (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
+                title = `EL: Vermögensschwelle erreicht – sofort melden (${formatCHF(wealth)})`;
+                message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein Anspruch auf EL${p.elMinimum ? ' – auch die Krankenkassenprämie wird dann nicht mehr bezahlt' : ''} (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
+            } else if (wealth >= el.maxLimit * 0.8) {
+                bg = 'bg-orange-950/80 border-orange-700';
+                icon = '<i class="fa-solid fa-triangle-exclamation text-orange-400 text-2xl"></i>';
+                title = `EL: Vermögen nahe an der Schwelle – Veränderungen melden (${formatCHF(wealth)})`;
+                message = `Ab ${formatCHF(el.maxLimit)} fällt der EL-Anspruch ganz weg${p.elMinimum ? ', auch für die Krankenkassenprämie' : ''}. <strong>Melde Veränderungen deines Vermögens sofort der EL-Stelle</strong> (${examples}).`;
+            } else if (wealth > el.freeLimit && p.elMinimum) {
+                bg = 'bg-indigo-950/80 border-indigo-800';
+                icon = '<i class="fa-solid fa-circle-info text-indigo-400 text-2xl"></i>';
+                title = `EL-Mindestbetrag: Veränderungen melden (${formatCHF(wealth)})`;
+                message = `Du erhältst den Mindestbetrag der EL (v.a. die Krankenkassenprämie). Mehr Vermögen ändert diesen Betrag nicht direkt, kann aber dazu führen, dass der EL-Anspruch ganz wegfällt. Die Meldepflicht gilt weiterhin: <strong>Veränderungen deines Vermögens melden</strong> (${examples}).`;
+            } else if (wealth > el.freeLimit) {
+                const yearly = (wealth - el.freeLimit) / el.rate;
+                bg = 'bg-amber-950/80 border-amber-700';
+                icon = '<i class="fa-solid fa-circle-exclamation text-amber-400 text-2xl"></i>';
+                title = `EL: Vermögen wird teilweise angerechnet – Veränderungen melden (${formatCHF(wealth)})`;
+                message = `<strong>Melde Veränderungen deines Vermögens sofort der EL-Stelle</strong> (${examples}). Über dem Freibetrag von ${formatCHF(el.freeLimit)} rechnet die EL-Stelle pro Jahr 1/${el.rate} als Einnahme an – bei dir ca. ${formatCHF(yearly)} pro Jahr (vereinfachte Schätzung). Deine EL wird dadurch kleiner.`;
             } else if (wealth <= el.freeLimit) {
                 bg = 'bg-emerald-950/60 border-emerald-800';
                 icon = '<i class="fa-solid fa-shield-halved text-emerald-400 text-2xl"></i>';
                 title = 'EL: Kein Vermögen angerechnet';
                 message = `Dein Vermögen liegt unter dem Freibetrag von ${formatCHF(el.freeLimit)}. Krankheitskosten innert 15 Monaten bei der EL-Stelle einreichen!`;
-            } else {
-                const yearly = (wealth - el.freeLimit) / el.rate;
-                bg = 'bg-indigo-950/80 border-indigo-800';
-                icon = '<i class="fa-solid fa-circle-info text-indigo-400 text-2xl"></i>';
-                title = `EL: Vermögen wird teilweise angerechnet (${formatCHF(wealth)})`;
-                message = `Über dem Freibetrag von ${formatCHF(el.freeLimit)} rechnet die EL-Stelle pro Jahr 1/${el.rate} als Einnahme an – bei dir ca. ${formatCHF(yearly)} pro Jahr (vereinfachte Schätzung). Grössere Veränderungen deines Vermögens melden.`;
             }
         } else {
             container.classList.add('hidden');
             return;
         }
-        container.className = `mb-4 rounded-2xl p-4 md:p-5 border shadow-xl relative overflow-hidden ${bg}`;
+        container.className = `mb-4 rounded-2xl p-4 md:p-5 border shadow-xl relative overflow-hidden ${bg}${activeTab === 'dashboard' ? '' : ' hidden'}`;
         container.innerHTML = `
             <div class="flex items-start space-x-3.5">
                 <div class="mt-0.5 shrink-0">${icon}</div>
@@ -1961,7 +2013,7 @@
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (!document.getElementById('confirmModal').classList.contains('hidden')) { document.getElementById('confirmCancel').click(); return; }
-        document.querySelectorAll('.modal:not(.hidden)').forEach(m => { if (m.id !== 'profileModal' || !firstRunMode) m.classList.add('hidden'); });
+        document.querySelectorAll('.modal:not(.hidden)').forEach(m => { if ((m.id !== 'profileModal' || !firstRunMode) && !(m.id === 'legalModal' && legalMandatory)) m.classList.add('hidden'); });
     });
 
     // ---- Transactions ----
@@ -2642,6 +2694,7 @@
         prefs = loadPrefs();
         if (!prefs.splash) hideSplash();
         init();
+        if (prefs.legalAccepted !== LEGAL_VERSION) openLegal(true);
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         setTimeout(hideSplash, reduced ? 400 : 1700);
     });
