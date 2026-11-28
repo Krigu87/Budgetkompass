@@ -936,7 +936,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.9';
+    const APP_VERSION = '3.10';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -2075,7 +2075,7 @@
                 bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung aktiv.</span>
                     <button onclick="removeBiometric()" class="${btn}">Fingerabdruck / Gesicht entfernen</button>`;
             } else if (bioPlatformAvailable) {
-                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren – mit dem, was dein Gerät kann (Fingerabdruck, Face ID, Windows Hello).</span>
+                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren – mit dem, was dein Gerät kann (Fingerabdruck, Face ID, Windows Hello). Hinweis: Bei vielen Android-Handys (z.B. Samsung) geht nur der Fingerabdruck – die Gesichtserkennung gilt dort als zu wenig sicher.</span>
                     <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck / Gesichtserkennung einrichten</button>`;
             } else {
                 bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
