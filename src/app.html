@@ -921,7 +921,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.13';
+    const APP_VERSION = '3.14';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1727,6 +1727,7 @@
     function toggleHero() { heroOpen = !heroIsOpen; renderHeroAlert(); }
     function dismissHero(ev) { if (ev) ev.stopPropagation(); heroDismissed = true; renderHeroAlert(); }
     let heroIsOpen = false;
+    let heroLastLevel = null;   // wechselt die Ampelfarbe, wird die Meldung wieder gezeigt
 
     function renderHeroAlert() {
         const container = document.getElementById('heroAlertBox');
@@ -1786,8 +1787,15 @@
             container.classList.add('hidden');
             return;
         }
-        const danger = bg.includes('rose');
-        heroIsOpen = heroOpen === null ? danger : heroOpen;
+        // Ampel: grün = alles ok (zugeklappt), gelb/rot = wichtig (aufgeklappt)
+        const level = bg.includes('rose') ? 'danger' : bg.includes('amber') ? 'warn' : 'ok';
+        if (level === 'ok') {
+            bg = 'bg-emerald-600/15 border-emerald-500/30';
+            icon = icon.replace(/text-(indigo|emerald)-400/, 'text-emerald-400');
+        }
+        if (heroLastLevel !== null && heroLastLevel !== level) { heroOpen = null; heroDismissed = false; }
+        heroLastLevel = level;
+        heroIsOpen = heroOpen === null ? level !== 'ok' : heroOpen;
         const show = activeTab === 'dashboard' && !heroDismissed;
         container.className = `mb-4 rounded-2xl border shadow-xl relative overflow-hidden ${bg}${show ? '' : ' hidden'}`;
         icon = icon.replace('text-2xl', 'text-xl');
