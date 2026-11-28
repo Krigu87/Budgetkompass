@@ -147,7 +147,7 @@
             <button onclick="switchTab('dashboard')" id="dtab-dashboard" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-line"></i> Übersicht</button>
             <button onclick="switchTab('transactions')" id="dtab-transactions" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-list-check"></i> Buchungen</button>
             <button onclick="switchTab('recurring')" id="dtab-recurring" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-calendar-days"></i> Fixkosten</button>
-            <button onclick="switchTab('medical')" id="dtab-medical" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-notes-medical"></i> Krankheitsbelege</button>
+            <button onclick="switchTab('medical')" id="dtab-medical" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-notes-medical"></i> Rückvergütung</button>
             <button onclick="switchTab('analytics')" id="dtab-analytics" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-chart-pie"></i> Statistik</button>
             <button onclick="switchTab('settings')" id="dtab-settings" class="nav-tab-btn flex-1 py-2.5 px-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-book-bookmark"></i> Ratgeber</button>
         </div>
@@ -483,7 +483,7 @@
             <button onclick="switchTab('dashboard')" id="mtab-dashboard" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-line text-base mb-0.5"></i><span class="text-[9px] font-medium">Home</span></button>
             <button onclick="switchTab('transactions')" id="mtab-transactions" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-list-check text-base mb-0.5"></i><span class="text-[9px] font-medium">Buchungen</span></button>
             <button onclick="switchTab('recurring')" id="mtab-recurring" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span class="text-[9px] font-medium">Fixkosten</span></button>
-            <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="text-[9px] font-medium">Belege</span></button>
+            <button onclick="switchTab('medical')" id="mtab-medical" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-notes-medical text-base mb-0.5"></i><span class="text-[9px] font-medium leading-tight">Rückvergütung</span></button>
             <button onclick="switchTab('analytics')" id="mtab-analytics" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span class="text-[9px] font-medium">Statistik</span></button>
             <button onclick="switchTab('settings')" id="mtab-settings" class="mobile-nav-btn flex flex-col items-center py-1"><i class="fa-solid fa-book-bookmark text-base mb-0.5"></i><span class="text-[9px] font-medium">Ratgeber</span></button>
         </div>
@@ -936,7 +936,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.8';
+    const APP_VERSION = '3.9';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1504,7 +1504,7 @@
             ['fa-calendar-days', 'Fixkosten – einmal eintragen', 'Unter <strong>«Fixkosten»</strong> trägst du ein, was jeden Monat gleich ist: Rente, EL, Lohn, Miete, Krankenkasse. Die App bucht das dann jeden Monat automatisch. Mit den <strong>Vorlagen</strong> geht das besonders schnell.'],
             ['fa-list-check', 'Ausgaben &amp; Einnahmen', 'Spontane Ausgaben (Einkauf, Apotheke …) erfasst du mit <strong>«Ausgabe erfassen»</strong> auf der Startseite. Dein Kontostand rechnet automatisch mit. Stimmt er einmal nicht mit der Bank überein, tippe auf <strong>«Korrigieren»</strong>.'],
         ];
-        if (hasMedicalRefunds(st)) slides.push(['fa-notes-medical', 'Krankheitskosten zurückholen', `Unter <strong>«Belege»</strong> sammelst du Arzt-, Zahnarzt- und Apothekenrechnungen, die du bei ${where} einreichst. Tippe auf den Status, um ihn weiterzuschalten: <strong>Offen → Eingereicht → ${st === 'sozialhilfe' ? 'Rückerstattet' : 'Vergütet'}</strong>. Dann kommt das Geld automatisch auf dein Konto in der App.`]);
+        if (hasMedicalRefunds(st)) slides.push(['fa-notes-medical', 'Krankheitskosten zurückholen', `Unter <strong>«Rückvergütung»</strong> sammelst du Arzt-, Zahnarzt- und Apothekenrechnungen, die du bei ${where} einreichst. Tippe auf den Status, um ihn weiterzuschalten: <strong>Offen → Eingereicht → ${st === 'sozialhilfe' ? 'Rückerstattet' : 'Vergütet'}</strong>. Dann kommt das Geld automatisch auf dein Konto in der App.`]);
         slides.push(['fa-triangle-exclamation', 'Meldepflichten im Blick', 'Oben auf der Startseite zeigt dir die App in Farbe, wie es um dein Vermögen steht – grün, gelb oder rot. Im <strong>«Ratgeber»</strong> steht, was du wann melden musst. Im Zweifel: lieber einmal zu viel melden.']);
         slides.push(['fa-shield-halved', 'Sicher &amp; geschützt', 'Unter <strong>Einstellungen</strong> (Zahnrad oben) kannst du eine <strong>PIN</strong> oder deinen <strong>Fingerabdruck</strong> einrichten und eine <strong>Sicherung</strong> machen – damit nichts verloren geht, wenn das Handy kaputt geht. Dort kannst du auch die Schrift grösser stellen.']);
         return slides;
@@ -1984,7 +1984,7 @@
         const L = medLabels();
         const where = L.where;
         const sh = st === 'sozialhilfe';
-        document.getElementById('medTabTitle').textContent = sh ? 'Krankheitskosten – Sozialdienst' : 'Krankheitskosten – Rückvergütung EL';
+        document.getElementById('medTabTitle').textContent = sh ? 'Rückvergütung Krankheitskosten (Sozialdienst)' : 'Rückvergütung Krankheitskosten (EL)';
         document.getElementById('medRefundedLabel').textContent = L.refunded;
         document.getElementById('medTabSubtitle').textContent = sh
             ? 'Franchise und Selbstbehalt übernimmt die Sozialhilfe in der Regel. Sammle hier deine Belege und behalte den Überblick.'
