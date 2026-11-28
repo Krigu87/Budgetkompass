@@ -1,6 +1,6 @@
 {
-  "name": "BudgetPilot CH",
-  "short_name": "BudgetPilot",
+  "name": "Budgetkompass Schweiz",
+  "short_name": "Budgetkompass",
   "description": "Budget-App für IV-, EL- und Sozialhilfe-Bezüger in der Schweiz. Werbefrei, Daten bleiben auf dem Gerät.",
   "lang": "de-CH",
   "start_url": "./",

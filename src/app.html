@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#0b0f19">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none';">
-    <title>BudgetPilot CH</title>
+    <title>Budgetkompass Schweiz</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BudgetPilot">
+    <meta name="apple-mobile-web-app-title" content="Budgetkompass">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
 /*__TAILWIND_CSS__*/
@@ -42,7 +42,7 @@
                 <i class="fa-solid fa-lock"></i>
             </div>
             <div>
-                <h1 class="font-bold text-lg text-white">BudgetPilot CH</h1>
+                <h1 class="font-bold text-lg text-white">Budgetkompass Schweiz</h1>
                 <p class="text-xs text-slate-400 mt-1">Deine Daten sind mit einer PIN verschlüsselt.</p>
             </div>
             <form onsubmit="unlockApp(event)" class="space-y-3">
@@ -63,7 +63,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-base md:text-lg leading-tight tracking-tight text-white flex items-center gap-2">
-                        BudgetPilot CH
+                        Budgetkompass Schweiz
                         <span class="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-1.5 py-0.5 rounded font-mono uppercase">v3.0</span>
                     </h1>
                     <p class="text-xs text-slate-400 font-medium" id="headerCantonBadge">Kanton BE</p>
@@ -373,7 +373,7 @@
             </div>
         </section>
 
-        <p class="text-center text-[10px] text-slate-600 mt-8">BudgetPilot CH · werbefrei · Daten bleiben auf deinem Gerät · keine Rechtsberatung</p>
+        <p class="text-center text-[10px] text-slate-600 mt-8">Budgetkompass Schweiz · werbefrei · Daten bleiben auf deinem Gerät · keine Rechtsberatung</p>
     </main>
 
     <!-- MOBILE BOTTOM NAVIGATION -->
@@ -1882,7 +1882,7 @@
         firstRunMode = first;
         document.getElementById('firstRunBalanceWrap').classList.toggle('hidden', !first);
         document.getElementById('profileModalTitle').innerHTML = first
-            ? '<i class="fa-solid fa-hand-sparkles text-emerald-400"></i> Willkommen bei BudgetPilot'
+            ? '<i class="fa-solid fa-hand-sparkles text-emerald-400"></i> Willkommen beim Budgetkompass'
             : '<i class="fa-solid fa-user-gear text-indigo-400"></i> Profil';
         document.getElementById('profileIntro').textContent = first
             ? 'Ein paar Angaben, damit die App für dich passt. Alles bleibt auf deinem Gerät und kann später geändert werden.'
@@ -2039,7 +2039,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `budgetpilot_sicherung_${todayStr()}.json`;
+        a.download = `budgetkompass_sicherung_${todayStr()}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -2059,7 +2059,7 @@
         reader.onload = async function (e) {
             let clean = null;
             try { clean = sanitizeState(JSON.parse(e.target.result)); } catch (err) { clean = null; }
-            if (!clean) { showToast('Das ist keine gültige BudgetPilot-Sicherungskopie.', 'error'); return; }
+            if (!clean) { showToast('Das ist keine gültige Budgetkompass-Sicherungskopie.', 'error'); return; }
             const ok = await showConfirm('Sicherungskopie laden?',
                 `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixposten, ${clean.medicalBills.length} Belege).`, 'Laden', true);
             if (!ok) return;

@@ -1,4 +1,4 @@
-# BudgetPilot CH
+# Budgetkompass Schweiz
 
 Eine einfache, werbefreie Budget-App für Menschen mit IV-Rente, Ergänzungsleistungen (EL) oder Sozialhilfe in der Schweiz – nutzbar aber für alle.
 
@@ -33,4 +33,4 @@ node build.js
 - Quellcode: `src/app.html`
 - `node build.js` erzeugt
   - `docs/` – die Webseite für GitHub Pages
-  - `dist/BudgetPilot.html` – eine einzelne Datei, die auch ohne Internet direkt geöffnet werden kann
+  - `dist/Budgetkompass.html` – eine einzelne Datei, die auch ohne Internet direkt geöffnet werden kann

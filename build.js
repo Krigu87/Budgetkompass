@@ -1,4 +1,4 @@
-// Builds a single, fully offline HTML file: dist/BudgetPilot.html
+// Builds a single, fully offline HTML file: dist/Budgetkompass.html
 // - Tailwind CSS is compiled (only the classes actually used)
 // - FontAwesome (solid + regular) is inlined as base64 fonts
 // - Chart.js is inlined
@@ -53,7 +53,7 @@ const missing = [...used].filter(c => !faCss.includes('.' + c + '{') && !faCss.i
 if (missing.length) console.warn('WARNING – icons not found in FontAwesome Free:', missing.join(', '));
 
 // 6a) Standalone single file (works offline when opened directly)
-const out = path.join(dist, 'BudgetPilot.html');
+const out = path.join(dist, 'Budgetkompass.html');
 fs.writeFileSync(out, html);
 for (const f of ['_tw_in.css', '_tw_out.css', '_tw.config.js']) fs.unlinkSync(path.join(dist, f));
 console.log(`Built ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);
