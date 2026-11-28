@@ -96,7 +96,7 @@
             </div>
             <div id="bioUnlockWrap" class="hidden space-y-3">
                 <button type="button" id="bioUnlockBtn" onclick="unlockWithBiometric()" class="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-fingerprint text-xl"></i> Mit Fingerabdruck / Gesicht entsperren
+                    <i class="fa-solid fa-fingerprint text-xl"></i> Mit Fingerabdruck entsperren
                 </button>
                 <div class="text-[11px] text-slate-500">oder mit PIN:</div>
             </div>
@@ -936,7 +936,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.10';
+    const APP_VERSION = '3.11';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1322,7 +1322,7 @@
     function bioErrorText(ex) {
         if (ex && ex.name === 'NotAllowedError') return 'Abgebrochen oder nicht erkannt.';
         if (ex && ex.name === 'SecurityError') return 'Auf dieser Adresse nicht möglich.';
-        return 'Fingerabdruck / Gesichtserkennung hat nicht funktioniert.';
+        return 'Der Fingerabdruck hat nicht funktioniert.';
     }
 
     function persist() {
@@ -2072,13 +2072,13 @@
             const btn = 'bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700';
             let bioHtml;
             if (secureMeta && secureMeta.bio) {
-                bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung aktiv.</span>
-                    <button onclick="removeBiometric()" class="${btn}">Fingerabdruck / Gesicht entfernen</button>`;
+                bioHtml = `<span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit Fingerabdruck ist aktiv.</span>
+                    <button onclick="removeBiometric()" class="${btn}">Fingerabdruck entfernen</button>`;
             } else if (bioPlatformAvailable) {
-                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren – mit dem, was dein Gerät kann (Fingerabdruck, Face ID, Windows Hello). Hinweis: Bei vielen Android-Handys (z.B. Samsung) geht nur der Fingerabdruck – die Gesichtserkennung gilt dort als zu wenig sicher.</span>
-                    <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck / Gesichtserkennung einrichten</button>`;
+                bioHtml = `<span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Schneller entsperren mit deinem Fingerabdruck – statt jedes Mal die PIN einzugeben.</span>
+                    <button onclick="setupBiometric()" id="bioSetupBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Fingerabdruck einrichten</button>`;
             } else {
-                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Fingerabdruck / Gesichtserkennung ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
+                bioHtml = `<span class="text-[11px] text-slate-500 flex items-center gap-1.5 w-full mt-2"><i class="fa-solid fa-fingerprint"></i> Entsperren mit Fingerabdruck ist hier nicht verfügbar${location.protocol === 'file:' ? ' (nur in der Web-App, nicht in der heruntergeladenen Datei)' : ' (Gerät oder Browser unterstützt es nicht)'}. Die PIN funktioniert immer.</span>`;
             }
             box.innerHTML = `
                 <span class="text-[11px] text-emerald-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock"></i> PIN aktiv – Daten sind verschlüsselt. Die App sperrt sich nach 5 Minuten im Hintergrund.</span>
@@ -2090,7 +2090,7 @@
             box.innerHTML = `
                 <span class="text-[11px] text-slate-400 flex items-center gap-1.5 w-full"><i class="fa-solid fa-lock-open"></i> Keine PIN – wer dein Gerät hat, kann deine Zahlen sehen.</span>
                 <button onclick="openPinModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">PIN einrichten</button>
-                ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich Fingerabdruck oder Gesichtserkennung einrichten.</span>' : ''}`;
+                ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich den Fingerabdruck einrichten.</span>' : ''}`;
         }
         const lb = state.meta.lastBackup;
         document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherung: ${formatDate(lb)}` : 'Noch keine Sicherung erstellt.';
@@ -2540,7 +2540,7 @@
     }
 
     async function removePin() {
-        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert. Fingerabdruck / Gesichtserkennung wird ebenfalls ausgeschaltet.', 'PIN entfernen', true);
+        const ok = await showConfirm('PIN entfernen?', 'Deine Daten werden danach unverschlüsselt auf diesem Gerät gespeichert. Der Fingerabdruck wird ebenfalls ausgeschaltet.', 'PIN entfernen', true);
         if (!ok) return;
         cryptoKey = null; secureMeta = null;
         lsRemove(STORAGE_SECURE);
@@ -2584,23 +2584,23 @@
             secureMeta.bio = { credId: b64url(credId), prfSalt: b64(prfSalt), ...(await wrapDataKey(cryptoKey, kek)) };
             await persist();
             renderApp();
-            showToast('Fingerabdruck / Gesichtserkennung ist eingerichtet. Die PIN funktioniert weiterhin.', 'success');
+            showToast('Fingerabdruck ist eingerichtet. Die PIN funktioniert weiterhin.', 'success');
         } catch (ex) {
             console.error(ex);
             showToast(bioErrorText(ex), 'warn');
         } finally {
             const b = document.getElementById('bioSetupBtn');
-            if (b) { b.disabled = false; b.textContent = 'Fingerabdruck / Gesichtserkennung einrichten'; }
+            if (b) { b.disabled = false; b.textContent = 'Fingerabdruck einrichten'; }
         }
     }
 
     async function removeBiometric() {
-        const ok = await showConfirm('Fingerabdruck / Gesicht entfernen?', 'Danach entsperrst du die App nur noch mit der PIN. (Der gespeicherte «Passkey» bleibt in den Einstellungen deines Geräts und kann dort gelöscht werden.)', 'Entfernen', true);
+        const ok = await showConfirm('Fingerabdruck entfernen?', 'Danach entsperrst du die App nur noch mit der PIN. (Der gespeicherte «Passkey» bleibt in den Einstellungen deines Geräts und kann dort gelöscht werden.)', 'Entfernen', true);
         if (!ok) return;
         secureMeta.bio = null;
         await persist();
         renderApp();
-        showToast('Fingerabdruck / Gesichtserkennung entfernt.');
+        showToast('Fingerabdruck entfernt.');
     }
 
     async function unlockWithBiometric() {
