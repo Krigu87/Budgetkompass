@@ -54,6 +54,10 @@
     <div id="splash" onclick="hideSplash()" class="fixed inset-0 z-[200] flex items-center justify-center p-8" style="background:#0f2033">
         <img src="__SPLASH_DATA__" alt="Budgetkompass Schweiz" class="splash-logo w-72 max-w-[80vw] rounded-3xl">
     </div>
+    <script>
+        // Remove the splash right away if the user switched it off (no flash)
+        try { if (JSON.parse(localStorage.getItem('budgetkompass_prefs') || '{}').splash === false) document.getElementById('splash').remove(); } catch (e) {}
+    </script>
 
     <!-- ==================== LOCK SCREEN ==================== -->
     <div id="lockScreen" class="fixed inset-0 bg-slate-950 z-[100] hidden flex items-center justify-center p-4">
@@ -92,9 +96,9 @@
                 <button id="headerLockBtn" onclick="lockApp()" title="App sperren" class="hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors text-xs">
                     <i class="fa-solid fa-lock text-sm"></i>
                 </button>
-                <button onclick="openProfileModal()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center space-x-1 text-xs">
-                    <i class="fa-solid fa-sliders text-sm"></i>
-                    <span class="hidden sm:inline font-medium">Profil</span>
+                <button onclick="switchTab('prefs')" id="headerPrefsBtn" title="Einstellungen" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center space-x-1 text-xs">
+                    <i class="fa-solid fa-gear text-sm"></i>
+                    <span class="hidden sm:inline font-medium">Einstellungen</span>
                 </button>
             </div>
         </div>
@@ -372,24 +376,42 @@
                 </div>
             </div>
 
+        </section>
+
+        <!-- ==================== TAB: EINSTELLUNGEN ==================== -->
+        <section id="tab-prefs" class="tab-content space-y-5 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-user"></i> Meine Situation</h3>
+                    <p class="text-xs text-slate-400 mt-1 truncate" id="prefsProfileSummary">-</p>
+                </div>
+                <button onclick="openProfileModal()" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700">Ändern</button>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-2"><i class="fa-solid fa-sliders"></i> Einstellungen</h3>
+                <div id="prefsToggles" class="divide-y divide-slate-800"></div>
+            </div>
+
             <!-- SECURITY -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-user-shield"></i> Sicherheit &amp; Datenschutz</h3>
                 <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
                     <li>Alle Daten bleiben <strong class="text-slate-200">nur auf diesem Gerät</strong>. Die App hat keinen Server, keine Bankverbindung und lädt nichts aus dem Internet.</li>
-                    <li>Mit einer PIN werden deine Daten verschlüsselt gespeichert. <strong class="text-slate-200">Ohne PIN oder Sicherungskopie kann niemand – auch nicht wir – die Daten wiederherstellen.</strong></li>
-                    <li>Wenn du den Browser-Speicher löschst, sind die Daten weg. Mache regelmässig eine Sicherungskopie.</li>
+                    <li>Mit einer PIN werden deine Daten verschlüsselt gespeichert. <strong class="text-slate-200">Ohne PIN oder Sicherung kann niemand – auch nicht wir – die Daten wiederherstellen.</strong></li>
+                    <li>Wenn du den Browser-Speicher löschst, sind die Daten weg. Mache regelmässig eine Sicherung (siehe unten).</li>
                 </ul>
                 <div id="pinStatusBox" class="flex flex-wrap gap-2"></div>
             </div>
 
             <!-- DATA BACKUP & EXPORT -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">Daten sichern &amp; verwalten</h3>
+                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Sicherungskopie</h3>
+                <p class="text-[11px] text-slate-400 mb-3">Schütze dich vor Datenverlust (Handy verloren, kaputt oder neu). Die Sicherung wird mit einem Passwort verschlüsselt – du kannst sie dann gefahrlos in Google Drive, OneDrive oder per WhatsApp an dich selbst schicken.</p>
                 <div class="flex flex-wrap gap-2">
-                    <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700 flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Sicherungskopie speichern</button>
-                    <button onclick="triggerImport()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5"><i class="fa-solid fa-upload"></i> Sicherungskopie laden</button>
-                    <input type="file" id="importFileInput" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                    <button onclick="openBackupModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-shield-halved"></i> Sicherung erstellen</button>
+                    <button onclick="triggerImport()" class="bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-800 px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5"><i class="fa-solid fa-upload"></i> Sicherung laden</button>
+                    <input type="file" id="importFileInput" accept=".json,application/json,text/plain,application/octet-stream" onchange="importData(event)" class="hidden">
                     <button onclick="resetData()" class="bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 px-3.5 py-2 rounded-xl text-xs font-medium border border-rose-800 flex items-center gap-1.5"><i class="fa-solid fa-trash"></i> Alle Daten löschen</button>
                 </div>
                 <p class="text-[10px] text-slate-500 mt-2" id="lastBackupInfo"></p>
@@ -709,6 +731,49 @@
         </div>
     </div>
 
+    <!-- MODAL: BACKUP -->
+    <div id="backupModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white">Sicherung erstellen</h3>
+                <button onclick="closeModal('backupModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <p class="text-[11px] text-slate-400">Wähle ein Passwort für diese Sicherung (mind. 6 Zeichen). Du brauchst es, um die Sicherung später wieder zu laden. <strong class="text-amber-300">Ohne Passwort kann niemand die Sicherung öffnen – auch du nicht.</strong></p>
+                <input type="password" id="backupPw" autocomplete="new-password" placeholder="Passwort für die Sicherung" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <input type="password" id="backupPw2" autocomplete="new-password" placeholder="Passwort wiederholen" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <label class="flex items-start gap-2 text-[11px] text-slate-400 cursor-pointer">
+                    <input type="checkbox" id="backupNoPw" onchange="toggleBackupNoPw()" class="mt-0.5 accent-indigo-500">
+                    <span>Ohne Passwort (nicht empfohlen – jeder, der die Datei hat, kann deine Zahlen lesen)</span>
+                </label>
+                <div id="backupError" class="text-xs text-rose-400 min-h-[1rem]"></div>
+                <div class="flex flex-col gap-2">
+                    <button type="button" id="backupShareBtn" onclick="createBackup('share')" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-share-nodes"></i> Teilen (Google Drive, WhatsApp …)</button>
+                    <button type="button" id="backupDownloadBtn" onclick="createBackup('download')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Als Datei herunterladen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RESTORE PASSWORD -->
+    <div id="restoreModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white">Sicherung entschlüsseln</h3>
+                <button onclick="closeModal('restoreModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitRestorePassword(event)" class="space-y-3">
+                <p class="text-[11px] text-slate-400">Diese Sicherung ist verschlüsselt. Gib das Passwort ein, das du beim Erstellen gewählt hast.</p>
+                <input type="password" id="restorePw" autocomplete="current-password" placeholder="Passwort der Sicherung" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <div id="restoreError" class="text-xs text-rose-400 min-h-[1rem]"></div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('restoreModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Abbrechen</button>
+                    <button type="submit" id="restoreBtn" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Entschlüsseln</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL: CONFIRM -->
     <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[110] hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -733,7 +798,22 @@
     // =====================================================================
     // CONSTANTS
     // =====================================================================
-    const APP_VERSION = '3.3';
+    const STORAGE_PREFS = 'budgetkompass_prefs';
+    const PREF_DEFAULTS = { splash: true, calendarPrompt: true, reportHints: true, backupReminder: true };
+    const PREF_LABELS = {
+        splash: ['Startanimation', 'Logo-Animation beim Öffnen der App'],
+        calendarPrompt: ['Kalender-Erinnerung anbieten', 'Bei neuen EL-Belegen fragen, ob ein Kalendereintrag für die Frist erstellt werden soll'],
+        reportHints: ['Hinweise zu Meldepflichten', 'Erinnern, wenn eine Eingabe gemeldet werden muss (z.B. Geschenk, Mietänderung)'],
+        backupReminder: ['Erinnerung an Sicherung', 'Hinweis, wenn die letzte Sicherung länger als 30 Tage her ist']
+    };
+    function loadPrefs() {
+        try { const p = JSON.parse(lsGet(STORAGE_PREFS) || '{}'); const out = { ...PREF_DEFAULTS };
+              for (const k of Object.keys(PREF_DEFAULTS)) if (typeof p[k] === 'boolean') out[k] = p[k]; return out; }
+        catch (e) { return { ...PREF_DEFAULTS }; }
+    }
+    let prefs = null; // loaded at start
+    function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); renderPrefs(); }
+    const APP_VERSION = '3.4';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -888,13 +968,14 @@
         toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
     }
 
-    function showConfirm(title, text, okLabel = 'OK', danger = false) {
+    function showConfirm(title, text, okLabel = 'OK', danger = false, cancelLabel = 'Abbrechen') {
         return new Promise(resolve => {
             const modal = document.getElementById('confirmModal');
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmText').textContent = text;
             const ok = document.getElementById('confirmOk');
             const cancel = document.getElementById('confirmCancel');
+            cancel.textContent = cancelLabel;
             ok.textContent = okLabel;
             ok.className = `px-5 py-2 rounded-xl text-white text-xs font-bold ${danger ? 'bg-rose-600 hover:bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-500'}`;
             const done = (res) => { modal.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; resolve(res); };
@@ -1283,6 +1364,59 @@
         showToast(`Status: ${labels[bill.status]}${msg ? ' – ' + msg : ''}`, bill.status === 'refunded' ? 'success' : 'info');
     }
 
+    // ---- Calendar reminder (.ics file, only after the user agrees) ----
+    function icsEscape(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+    function reminderDateFor(bill) {
+        const deadline = addMonthsToDate(bill.date, EL_DEADLINE_MONTHS);
+        const tomorrow = addDaysToDate(todayStr(), 1);
+        let d = addDaysToDate(deadline, -30);
+        if (d < tomorrow) d = tomorrow;
+        return { deadline, reminder: d };
+    }
+    function addDaysToDate(dateStr, n) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + n);
+        return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+    }
+    function downloadCalendarReminder(id) {
+        const bill = state.medicalBills.find(m => m.id === id);
+        if (!bill) return;
+        const { deadline, reminder } = reminderDateFor(bill);
+        if (deadline < todayStr()) { showToast('Die Frist für diesen Beleg ist schon abgelaufen.', 'warn'); return; }
+        const ymd = reminder.replace(/-/g, '');
+        const now = new Date();
+        const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}00Z`;
+        const ics = [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Budgetkompass Schweiz//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            `UID:${bill.id}-${ymd}@budgetkompass`,
+            `DTSTAMP:${stamp}`,
+            `DTSTART:${ymd}T090000`,
+            `DTEND:${ymd}T093000`,
+            `SUMMARY:${icsEscape('Beleg bei der EL einreichen: ' + bill.name)}`,
+            `DESCRIPTION:${icsEscape(`Krankheitskosten ${formatCHF(bill.amount)} (Rechnung vom ${formatDate(bill.date)}). Frist zum Einreichen bei der EL-Stelle: ${formatDate(deadline)}. Erinnerung aus der App Budgetkompass Schweiz.`)}`,
+            'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${icsEscape('Beleg einreichen: ' + bill.name)}`, 'END:VALARM',
+            'END:VEVENT', 'END:VCALENDAR', ''
+        ].join('\r\n');
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Erinnerung_${bill.name.replace(/[^A-Za-z0-9äöüÄÖÜ_-]+/g, '_').slice(0, 30)}.ics`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast(`Kalendereintrag für den ${formatDate(reminder)} erstellt. Öffne die heruntergeladene Datei, um ihn in deinen Kalender zu übernehmen.`, 'success');
+    }
+    async function offerCalendarReminder(bill) {
+        if (!prefs.calendarPrompt || !isELStatus(state.profile.status) || bill.status !== 'pending') return;
+        const { deadline, reminder } = reminderDateFor(bill);
+        if (deadline < todayStr()) return;
+        const ok = await showConfirm('Erinnerung im Kalender?',
+            `Diesen Beleg musst du bis am ${formatDate(deadline)} bei der EL-Stelle einreichen. Soll ich dir einen Kalendereintrag für den ${formatDate(reminder)} erstellen, damit du die Frist nicht verpasst? (Diese Frage kannst du in den Einstellungen ausschalten.)`,
+            'Ja, Kalendereintrag', false, 'Nein, danke');
+        if (ok) downloadCalendarReminder(bill.id);
+    }
+
     function getDeadlineInfo(bill) {
         if (!isELStatus(state.profile.status) || bill.status !== 'pending') return null;
         const deadline = addMonthsToDate(bill.date, EL_DEADLINE_MONTHS);
@@ -1505,8 +1639,8 @@
         }
         // backup reminder
         const lb = state.meta.lastBackup;
-        if ((state.transactions.length > 10) && (!lb || daysBetween(lb, todayStr()) > 30)) {
-            items.push({ kind: 'slate', icon: 'fa-floppy-disk', text: lb ? `Letzte Sicherungskopie vor ${daysBetween(lb, todayStr())} Tagen – Zeit für eine neue.` : 'Du hast noch keine Sicherungskopie gemacht.', tab: 'settings' });
+        if (prefs.backupReminder && (state.transactions.length > 10) && (!lb || daysBetween(lb, todayStr()) > 30)) {
+            items.push({ kind: 'slate', icon: 'fa-floppy-disk', text: lb ? `Letzte Sicherung vor ${daysBetween(lb, todayStr())} Tagen – Zeit für eine neue.` : 'Du hast noch keine Sicherung gemacht.', tab: 'prefs' });
         }
         const colors = {
             rose: 'bg-rose-950/50 border-rose-800/70 text-rose-200',
@@ -1691,13 +1825,36 @@
                 </div>
                 <div class="flex flex-col items-end gap-2 shrink-0">
                     <div class="font-extrabold text-sm text-white">${formatCHF(m.amount)}</div>
-                    <button onclick="openMedicalModal('${esc(m.id)}')" class="text-slate-500 hover:text-slate-200 p-1" title="Bearbeiten"><i class="fa-solid fa-pen text-xs"></i></button>
+                    <div class="flex items-center gap-1">
+                        ${dl && dl.left >= 0 ? `<button onclick="downloadCalendarReminder('${esc(m.id)}')" class="text-slate-500 hover:text-emerald-300 p-1" title="Erinnerung in den Kalender"><i class="fa-regular fa-calendar-plus text-xs"></i></button>` : ''}
+                        <button onclick="openMedicalModal('${esc(m.id)}')" class="text-slate-500 hover:text-slate-200 p-1" title="Bearbeiten"><i class="fa-solid fa-pen text-xs"></i></button>
+                    </div>
                 </div>
             </div>`;
         }).join('');
     }
 
+    function renderPrefs() {
+        const box = document.getElementById('prefsToggles');
+        if (!box || !prefs) return;
+        box.innerHTML = Object.keys(PREF_DEFAULTS).map(k => `
+            <label class="flex items-center justify-between gap-3 py-2.5 cursor-pointer">
+                <span class="min-w-0"><span class="block text-xs text-slate-200 font-medium">${PREF_LABELS[k][0]}</span><span class="block text-[11px] text-slate-500">${PREF_LABELS[k][1]}</span></span>
+                <span class="relative shrink-0">
+                    <input type="checkbox" class="peer sr-only" id="pref-${k}" ${prefs[k] ? 'checked' : ''} onchange="setPref('${k}', this.checked)">
+                    <span class="block w-10 h-6 rounded-full bg-slate-700 peer-checked:bg-emerald-600 transition"></span>
+                    <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition peer-checked:translate-x-4"></span>
+                </span>
+            </label>`).join('');
+        if (state) {
+            const p = state.profile;
+            const hh = p.civilStatus === 'married' ? 'Ehepaar' : 'Alleinstehend';
+            document.getElementById('prefsProfileSummary').textContent = `${document.querySelector('#profileStatus option[value="' + p.status + '"]').textContent} · Kanton ${p.canton} · ${hh}${p.children ? ' · ' + p.children + ' Kind(er)' : ''}`;
+        }
+    }
+
     function renderSettingsTab() {
+        renderPrefs();
         const box = document.getElementById('pinStatusBox');
         if (!cryptoAvailable) {
             box.innerHTML = `<p class="text-[11px] text-amber-300">PIN-Verschlüsselung ist in diesem Browser nicht verfügbar (nur über https oder als lokale Datei möglich).</p>`;
@@ -1726,7 +1883,7 @@
                 ${bioPlatformAvailable ? '<span class="text-[11px] text-slate-500 w-full">Danach kannst du zusätzlich Fingerabdruck oder Gesichtserkennung einrichten.</span>' : ''}`;
         }
         const lb = state.meta.lastBackup;
-        document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherungskopie: ${formatDate(lb)}` : 'Noch keine Sicherungskopie gespeichert.';
+        document.getElementById('lastBackupInfo').textContent = lb ? `Letzte Sicherung: ${formatDate(lb)}` : 'Noch keine Sicherung erstellt.';
     }
 
     function renderAnalyticsCharts() {
@@ -1860,7 +2017,7 @@
     // Gentle reminder about reporting obligations for income that may be relevant
     function maybeReportHint(type, category, amount) {
         const st = state.profile.status;
-        if (type !== 'income' || st === 'angestellt' || st === 'iv' || st === 'ahv') return;
+        if (!prefs.reportHints || type !== 'income' || st === 'angestellt' || st === 'iv' || st === 'ahv') return;
         if (['Geschenk', 'Verkauf', 'Lohn', 'Sonstiges'].includes(category)) {
             const where = st === 'sozialhilfe' ? 'deinem Sozialdienst' : 'deiner EL-Stelle';
             setTimeout(() => showToast(`Erinnerung: Einnahmen wie «${category}» musst du ${where} melden.`, 'warn'), 1800);
@@ -1946,7 +2103,7 @@
         showToast(booked ? `Gespeichert. ${booked} fällige Buchung(en) wurden eingetragen.` : 'Gespeichert. Die nächste Buchung erfolgt automatisch.', 'success');
 
         const st = state.profile.status;
-        if (amountChanged && (st === 'sozialhilfe' || isELStatus(st))) {
+        if (prefs.reportHints && amountChanged && (st === 'sozialhilfe' || isELStatus(st))) {
             const where = st === 'sozialhilfe' ? 'deinem Sozialdienst' : 'deiner EL-Stelle';
             setTimeout(() => showToast(`Betrag geändert: Änderungen bei Miete, Nebenkosten, Einkommen oder Krankenkasse musst du ${where} melden.`, 'warn'), 1800);
         }
@@ -1999,6 +2156,7 @@
         if (!name || !(amount > 0) || !isValidDate(date)) { showToast('Bitte Bezeichnung, Betrag und Datum prüfen.', 'warn'); return; }
 
         let bill = id ? state.medicalBills.find(x => x.id === id) : null;
+        const isNew = !bill;
         if (!bill) {
             bill = { id: uid('m'), name, amount, date, category, status: 'pending', refundAmount, submittedDate: null, refundedDate: null };
             state.medicalBills.push(bill);
@@ -2019,6 +2177,7 @@
         closeModal('medModal');
         saveState();
         showToast(msg ? `Gespeichert – ${msg}` : 'Beleg gespeichert.', 'success');
+        if (isNew) setTimeout(() => offerCalendarReminder(bill), 400);
     }
 
     async function deleteMedicalFromModal() {
@@ -2271,7 +2430,7 @@
 
     async function forgotPin() {
         const ok = await showConfirm('PIN vergessen?',
-            'Die PIN kann nicht wiederhergestellt werden – das ist der Sinn der Verschlüsselung. Du kannst alle Daten auf diesem Gerät löschen und neu beginnen. Hast du eine Sicherungskopie, kannst du sie danach unter «Ratgeber» wieder laden.',
+            'Die PIN kann nicht wiederhergestellt werden – das ist der Sinn der Verschlüsselung. Du kannst alle Daten auf diesem Gerät löschen und neu beginnen. Hast du eine Sicherung, kannst du sie danach unter «Einstellungen» wieder laden.',
             'Alles löschen & neu beginnen', true);
         if (!ok) return;
         const ok2 = await showConfirm('Wirklich alles löschen?', 'Dieser Schritt kann nicht rückgängig gemacht werden.', 'Ja, endgültig löschen', true);
@@ -2295,24 +2454,102 @@
     // =====================================================================
     // BACKUP / IMPORT / RESET
     // =====================================================================
-    async function exportData() {
-        if (cryptoKey) {
-            const ok = await showConfirm('Sicherungskopie speichern',
-                'Achtung: Die Sicherungskopie ist NICHT mit deiner PIN verschlüsselt. Bewahre sie sicher auf und teile sie mit niemandem.', 'Verstanden, speichern');
-            if (!ok) return;
+    // Backup file format (encrypted): { app, kind: 'backup', v: 1, enc: true, salt, iv, data, created }
+    // Unencrypted backups are the plain state JSON (compatible with older versions).
+    function openBackupModal() {
+        document.getElementById('backupPw').value = '';
+        document.getElementById('backupPw2').value = '';
+        document.getElementById('backupNoPw').checked = false;
+        document.getElementById('backupError').textContent = '';
+        toggleBackupNoPw();
+        const canShareFiles = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] }); } catch (e) { return false; } })());
+        document.getElementById('backupShareBtn').classList.toggle('hidden', !canShareFiles);
+        openModal('backupModal');
+    }
+    function toggleBackupNoPw() {
+        const no = document.getElementById('backupNoPw').checked;
+        ['backupPw', 'backupPw2'].forEach(id => { const el = document.getElementById(id); el.disabled = no; el.classList.toggle('opacity-40', no); });
+    }
+    async function buildBackupBlob(password) {
+        const plain = JSON.stringify(state);
+        if (!password) return new Blob([plain], { type: 'application/json' });
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const key = await deriveKey(password, salt);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
+        return new Blob([JSON.stringify({ app: 'budgetkompass', kind: 'backup', v: 1, enc: true, created: todayStr(), salt: b64(salt), iv: b64(iv), data: b64(data) })], { type: 'application/json' });
+    }
+    async function createBackup(mode) {
+        const err = document.getElementById('backupError');
+        const noPw = document.getElementById('backupNoPw').checked;
+        const pw = document.getElementById('backupPw').value;
+        if (!noPw) {
+            if (pw.length < 6) { err.textContent = 'Das Passwort muss mindestens 6 Zeichen haben.'; return; }
+            if (pw !== document.getElementById('backupPw2').value) { err.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
         }
-        state.meta.lastBackup = todayStr();
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `budgetkompass_sicherung_${todayStr()}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        err.textContent = '';
+        const btns = ['backupShareBtn', 'backupDownloadBtn'].map(id => document.getElementById(id));
+        btns.forEach(b => b.disabled = true);
+        try {
+            const blob = await buildBackupBlob(noPw ? null : pw);
+            const fileName = `budgetkompass_sicherung_${todayStr()}${noPw ? '' : '_verschluesselt'}.json`;
+            if (mode === 'share') {
+                const file = new File([blob], fileName, { type: 'application/json' });
+                try {
+                    await navigator.share({ files: [file], title: 'Budgetkompass Sicherung' });
+                } catch (ex) {
+                    if (ex && ex.name === 'AbortError') { showToast('Teilen abgebrochen.'); return; }
+                    throw ex;
+                }
+            } else {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = fileName;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            state.meta.lastBackup = todayStr();
+            closeModal('backupModal');
+            saveState();
+            showToast(noPw ? 'Sicherung erstellt (ohne Passwort).' : 'Verschlüsselte Sicherung erstellt. Merk dir das Passwort gut!', 'success');
+        } catch (ex) {
+            console.error(ex);
+            err.textContent = 'Die Sicherung konnte nicht erstellt werden.';
+        } finally {
+            btns.forEach(b => b.disabled = false);
+        }
+    }
+
+    let pendingRestore = null;
+    async function applyRestoredState(clean) {
+        const ok = await showConfirm('Sicherung laden?',
+            `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixposten, ${clean.medicalBills.length} Belege).`, 'Laden', true);
+        if (!ok) return;
+        state = clean;
+        state.profile.setupDone = true;
+        processRecurring();
         saveState();
-        showToast('Sicherungskopie gespeichert.', 'success');
+        showToast('Sicherung geladen.', 'success');
+    }
+    async function submitRestorePassword(e) {
+        e.preventDefault();
+        if (!pendingRestore) return;
+        const btn = document.getElementById('restoreBtn');
+        const errEl = document.getElementById('restoreError');
+        btn.disabled = true; btn.textContent = 'Prüfe …';
+        try {
+            const key = await deriveKey(document.getElementById('restorePw').value, unb64(pendingRestore.salt));
+            const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(pendingRestore.iv) }, key, unb64(pendingRestore.data));
+            const clean = sanitizeState(JSON.parse(new TextDecoder().decode(plain)));
+            if (!clean) throw new Error('invalid');
+            pendingRestore = null;
+            closeModal('restoreModal');
+            await applyRestoredState(clean);
+        } catch (ex) {
+            errEl.textContent = 'Falsches Passwort oder beschädigte Datei.';
+        } finally {
+            btn.disabled = false; btn.textContent = 'Entschlüsseln';
+        }
     }
 
     function triggerImport() { document.getElementById('importFileInput').click(); }
@@ -2324,17 +2561,19 @@
         if (file.size > 5 * 1024 * 1024) { showToast('Die Datei ist zu gross.', 'error'); return; }
         const reader = new FileReader();
         reader.onload = async function (e) {
-            let clean = null;
-            try { clean = sanitizeState(JSON.parse(e.target.result)); } catch (err) { clean = null; }
-            if (!clean) { showToast('Das ist keine gültige Budgetkompass-Sicherungskopie.', 'error'); return; }
-            const ok = await showConfirm('Sicherungskopie laden?',
-                `Die aktuellen Daten werden durch die Sicherung ersetzt (${clean.transactions.length} Buchungen, ${clean.recurring.length} Fixposten, ${clean.medicalBills.length} Belege).`, 'Laden', true);
-            if (!ok) return;
-            state = clean;
-            state.profile.setupDone = true;
-            processRecurring();
-            saveState();
-            showToast('Sicherungskopie geladen.', 'success');
+            let raw = null;
+            try { raw = JSON.parse(e.target.result); } catch (err) { raw = null; }
+            if (raw && raw.app === 'budgetkompass' && raw.enc && raw.salt && raw.iv && raw.data) {
+                pendingRestore = raw;
+                document.getElementById('restorePw').value = '';
+                document.getElementById('restoreError').textContent = '';
+                openModal('restoreModal');
+                setTimeout(() => document.getElementById('restorePw').focus(), 50);
+                return;
+            }
+            const clean = raw ? sanitizeState(raw) : null;
+            if (!clean) { showToast('Das ist keine gültige Budgetkompass-Sicherung.', 'error'); return; }
+            await applyRestoredState(clean);
         };
         reader.readAsText(file);
     }
@@ -2400,6 +2639,8 @@
     }
     window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('appVersion').textContent = APP_VERSION;
+        prefs = loadPrefs();
+        if (!prefs.splash) hideSplash();
         init();
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         setTimeout(hideSplash, reduced ? 400 : 1700);

@@ -1,7 +1,7 @@
 // Budgetkompass service worker: makes the app work offline after the first visit.
 // It only caches the app's own files. It never sees or stores user data
 // (that lives in the browser's localStorage on the device).
-const CACHE = 'budgetkompass-f0d6bd2d7f8c';
+const CACHE = 'budgetkompass-f28c74a0162d';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
