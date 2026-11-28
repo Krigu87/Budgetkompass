@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0f19">
+    <meta name="theme-color" content="#0f2033">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: 'self'; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none';">
     <title>Budgetkompass Schweiz</title>
@@ -31,9 +31,29 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
         input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
         .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+        /* Splash: logo opens up, then the app fades in */
+        @keyframes splashIn {
+            0%   { opacity: 0; transform: scale(0.55) rotate(-12deg); filter: blur(6px); }
+            60%  { opacity: 1; transform: scale(1.04) rotate(1deg);   filter: blur(0); }
+            100% { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        .splash-logo {
+            animation: splashIn 0.9s cubic-bezier(.2,.8,.2,1) both;
+            /* soft round edge so the square image melts into the background */
+            -webkit-mask-image: radial-gradient(circle closest-side, #000 74%, transparent 92%);
+                    mask-image: radial-gradient(circle closest-side, #000 74%, transparent 92%);
+        }
+        #splash { transition: opacity 0.45s ease; }
+        #splash.splash-out { opacity: 0; pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- ==================== SPLASH SCREEN ==================== -->
+    <div id="splash" onclick="hideSplash()" class="fixed inset-0 z-[200] flex items-center justify-center p-8" style="background:#0f2033">
+        <img src="__SPLASH_DATA__" alt="Budgetkompass Schweiz" class="splash-logo w-72 max-w-[80vw] rounded-3xl">
+    </div>
 
     <!-- ==================== LOCK SCREEN ==================== -->
     <div id="lockScreen" class="fixed inset-0 bg-slate-950 z-[100] hidden flex items-center justify-center p-4">
@@ -58,10 +78,7 @@
             <div class="flex items-center space-x-3">
                 <img src="__LOGO_DATA__" alt="Budgetkompass Logo" class="w-10 h-10 rounded-xl shadow-lg shrink-0">
                 <div>
-                    <h1 class="font-bold text-base md:text-lg leading-tight tracking-tight text-white flex items-center gap-2">
-                        Budgetkompass Schweiz
-                        <span class="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-1.5 py-0.5 rounded font-mono uppercase">v3.0</span>
-                    </h1>
+                    <h1 class="font-bold text-base md:text-lg leading-tight tracking-tight text-white">Budgetkompass Schweiz</h1>
                     <p class="text-xs text-slate-400 font-medium" id="headerCantonBadge">Kanton BE</p>
                 </div>
             </div>
@@ -277,7 +294,7 @@
 
             <div class="bg-amber-950/40 border border-amber-800/60 rounded-2xl p-3.5 text-[11px] text-amber-200 leading-relaxed">
                 <i class="fa-solid fa-circle-info mr-1"></i>
-                <strong>Wichtig:</strong> Dieser Ratgeber ist eine vereinfachte Übersicht (Stand: November 2026) und <strong>keine Rechtsberatung</strong>. Massgebend sind deine Verfügungen und die Auskünfte deiner EL-Stelle bzw. deines Sozialdienstes. Im Zweifel: lieber einmal zu viel melden als einmal zu wenig.
+                <strong>Wichtig:</strong> Dieser Ratgeber ist eine vereinfachte Übersicht (Stand: November 2026) und <strong>keine Rechtsberatung</strong>. Massgebend sind deine Verfügungen und die Auskünfte deiner EL-Stelle bzw. deines Sozialdienstes. Im Zweifel: lieber einmal zu viel melden als einmal zu wenig. <button onclick="openModal('legalModal')" class="underline font-semibold">Haftungsausschluss lesen</button>
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
@@ -369,7 +386,10 @@
             </div>
         </section>
 
-        <p class="text-center text-[10px] text-slate-600 mt-8">Budgetkompass Schweiz · werbefrei · Daten bleiben auf deinem Gerät · keine Rechtsberatung</p>
+        <footer class="text-center text-[10px] text-slate-500 mt-8 space-y-1">
+            <p>Budgetkompass Schweiz · Version <span id="appVersion"></span> · werbefrei · Daten bleiben auf deinem eigenen Gerät · keine Rechtsberatung</p>
+            <p><button onclick="openModal('legalModal')" class="underline hover:text-slate-300">Haftungsausschluss &amp; Datenschutz</button></p>
+        </footer>
     </main>
 
     <!-- MOBILE BOTTOM NAVIGATION -->
@@ -616,6 +636,7 @@
                     <p class="text-[10px] text-slate-500 mt-1">Du kannst das später jederzeit unter «Korrigieren» anpassen.</p>
                 </div>
                 <div id="profileFreibetragInfo" class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-xs text-slate-300 space-y-1"></div>
+                <p id="firstRunLegal" class="hidden text-[11px] text-slate-400">Diese App ist ein privates Hilfsmittel und keine Rechtsberatung. Mit der Nutzung akzeptierst du den <button type="button" onclick="openModal('legalModal')" class="underline text-indigo-300">Haftungsausschluss</button>.</p>
             </div>
             <div class="pt-2 flex justify-end">
                 <button type="button" onclick="closeProfileModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Fertig</button>
@@ -643,6 +664,41 @@
         </div>
     </div>
 
+    <!-- MODAL: LEGAL / DISCLAIMER -->
+    <div id="legalModal" class="modal fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[70] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-white flex items-center gap-2"><i class="fa-solid fa-scale-balanced text-indigo-400"></i> Haftungsausschluss &amp; Datenschutz</h3>
+                <button onclick="closeModal('legalModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="text-xs text-slate-300 leading-relaxed space-y-3">
+                <div>
+                    <h4 class="font-bold text-white mb-1">Keine Rechts- oder Finanzberatung</h4>
+                    <p>Budgetkompass Schweiz ist ein privates, kostenloses Hilfsmittel zur persönlichen Budgetplanung. Die Informationen im Ratgeber, die Hinweise zu Meldepflichten und die angezeigten Grenzwerte sind vereinfachte, allgemeine Angaben. Sie ersetzen keine Beratung durch Fachpersonen und sind nicht auf deinen Einzelfall zugeschnitten.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">Ohne Gewähr</h4>
+                    <p>Alle Angaben wurden sorgfältig zusammengestellt, aber ohne Gewähr für Richtigkeit, Vollständigkeit und Aktualität. Gesetze, Richtlinien und kantonale Regeln können sich jederzeit ändern. Berechnungen der App sind Schätzungen. Massgebend sind immer die Verfügungen und Auskünfte der zuständigen Stellen (z.B. EL-Stelle, SVA, Sozialdienst).</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">Haftung</h4>
+                    <p>Die Nutzung der App erfolgt auf eigene Verantwortung. Soweit gesetzlich zulässig, wird jede Haftung für Schäden ausgeschlossen, die aus der Nutzung oder Nichtnutzung der App, aus fehlerhaften oder unvollständigen Angaben, aus Berechnungsfehlern oder aus dem Verlust von Daten entstehen. Insbesondere besteht keine Haftung für Rückforderungen, Leistungskürzungen oder verpasste Fristen.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">Keine offizielle Stelle</h4>
+                    <p>Die App ist ein unabhängiges, privates Projekt. Sie steht in keiner Verbindung zu Behörden, Sozialversicherungen, Sozialdiensten oder zur SKOS.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">Datenschutz</h4>
+                    <p>Alle Daten, die du eingibst, werden ausschliesslich auf deinem eigenen Gerät gespeichert. Es werden keine Daten an einen Server übertragen, es gibt kein Benutzerkonto, kein Tracking und keine Werbung. Für Sicherungskopien und den Schutz deines Geräts bist du selbst verantwortlich.</p>
+                </div>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button type="button" onclick="closeModal('legalModal')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Verstanden</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CONFIRM -->
     <div id="confirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[110] hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -667,6 +723,7 @@
     // =====================================================================
     // CONSTANTS
     // =====================================================================
+    const APP_VERSION = '3.1';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1877,6 +1934,7 @@
     function openProfileModal(first = false) {
         firstRunMode = first;
         document.getElementById('firstRunBalanceWrap').classList.toggle('hidden', !first);
+        document.getElementById('firstRunLegal').classList.toggle('hidden', !first);
         document.getElementById('profileModalTitle').innerHTML = first
             ? '<i class="fa-solid fa-hand-sparkles text-emerald-400"></i> Willkommen beim Budgetkompass'
             : '<i class="fa-solid fa-user-gear text-indigo-400"></i> Profil';
@@ -2112,7 +2170,22 @@
         startApp();
     }
 
-    window.addEventListener('DOMContentLoaded', init);
+    // Splash screen: show the logo briefly, then fade into the app. Tap to skip.
+    let splashDone = false;
+    function hideSplash() {
+        if (splashDone) return;
+        splashDone = true;
+        const el = document.getElementById('splash');
+        if (!el) return;
+        el.classList.add('splash-out');
+        setTimeout(() => el.remove(), 500);
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('appVersion').textContent = APP_VERSION;
+        init();
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(hideSplash, reduced ? 400 : 1700);
+    });
 
     // Offline support when served from the web (https). Not used when opened as a local file.
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

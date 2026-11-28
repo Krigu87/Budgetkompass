@@ -46,6 +46,11 @@ const logoSmall = 'data:image/png;base64,' + require('child_process').execSync(
     `python3 -I -c "import sys,io;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB').resize((160,160),Image.LANCZOS);b=io.BytesIO();im.save(b,'PNG',optimize=True);sys.stdout.buffer.write(b.getvalue())" ${JSON.stringify(path.join(root, 'src', 'pwa', 'icon-source.png'))}`
 ).toString('base64');
 html = html.split('__LOGO_DATA__').join(logoSmall);
+// Logo with text for the splash screen (JPEG keeps the file small)
+const splashImg = 'data:image/jpeg;base64,' + require('child_process').execSync(
+    `python3 -I -c "import sys,io;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB').resize((640,640),Image.LANCZOS);b=io.BytesIO();im.save(b,'JPEG',quality=85,optimize=True);sys.stdout.buffer.write(b.getvalue())" ${JSON.stringify(path.join(root, 'branding', 'logo-mit-schriftzug.png'))}`
+).toString('base64');
+html = html.split('__SPLASH_DATA__').join(splashImg);
 html = html.replace('/*__TAILWIND_CSS__*/', () => tailwindCss)
            .replace('/*__FONTAWESOME_CSS__*/', () => faCss)
            .replace('/*__CHARTJS__*/', () => chartJs);
