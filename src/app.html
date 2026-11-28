@@ -663,7 +663,7 @@
                 </div>
                 <label id="elMinWrap" class="hidden flex items-start gap-2 text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
                     <input type="checkbox" id="profileElMin" onchange="updateProfileSettings()" class="mt-0.5 accent-emerald-500">
-                    <span>Ich erhalte nur noch den <strong>Mindestbetrag der EL</strong><br><span class="text-[11px] text-slate-500">Die EL zahlt dir im Wesentlichen nur noch die Krankenkassenprämie (und Krankheitskosten), weil dein Einkommen sonst ausreicht. Steht so in deiner EL-Verfügung.</span></span>
+                    <span>Die EL zahlt mir <strong>nur noch die Krankenkassenprämie</strong> (Mindestbetrag)<br><span class="text-[11px] text-slate-500">Dein Einkommen reicht sonst aus. Krankheitskosten kannst du weiterhin bei der EL einreichen.</span></span>
                 </label>
                 <div id="shFreibetragWrap" class="hidden">
                     <label class="block text-xs font-medium text-slate-300 mb-1" for="profileShFreibetrag">Eigener Vermögensfreibetrag (nur falls dein Sozialdienst etwas anderes sagt)</label>
@@ -846,7 +846,7 @@
         closeModal('legalModal');
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); renderPrefs(); }
-    const APP_VERSION = '3.5';
+    const APP_VERSION = '3.6';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1576,7 +1576,7 @@
             info.innerHTML = `
                 <div class="font-bold text-emerald-400">EL-Freibetrag: ${formatCHF(el.freeLimit)}</div>
                 <p class="text-slate-400">Bis zu diesem Betrag wird kein Vermögen angerechnet. Darüber wird pro Jahr 1/${el.rate} als Einnahme angerechnet. Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein EL-Anspruch (selbst bewohntes Wohneigentum zählt nicht mit).</p>
-                ${p.elMinimum ? '<p class="text-slate-400">Mit dem Mindestbetrag ändert mehr Vermögen deine EL nicht direkt – es kann aber dazu führen, dass der Anspruch ganz wegfällt. Veränderungen musst du weiterhin melden.</p>' : ''}`;
+                ${p.elMinimum ? '<p class="text-slate-400">Beim Mindestbetrag wird dir nichts gekürzt. Steigt dein Vermögen aber deutlich, kann der Anspruch ganz wegfallen (auch die Krankenkassenprämie) – solche Veränderungen deshalb melden.</p>' : ''}`;
         } else {
             info.innerHTML = `<div class="font-bold text-indigo-300">Budget-Modus</div>
                 <p class="text-slate-400">Ohne EL oder Sozialhilfe zeigt die App keine Vermögensgrenzen an. Alle Budget-Funktionen stehen dir voll zur Verfügung.</p>`;
@@ -1632,16 +1632,11 @@
                 icon = '<i class="fa-solid fa-ban text-rose-400 text-2xl"></i>';
                 title = `EL: Vermögensschwelle erreicht – sofort melden (${formatCHF(wealth)})`;
                 message = `Ab einem Reinvermögen von ${formatCHF(el.maxLimit)} besteht kein Anspruch auf EL${p.elMinimum ? ' – auch die Krankenkassenprämie wird dann nicht mehr bezahlt' : ''} (selbst bewohntes Wohneigentum zählt nicht mit). <strong>Melde das sofort deiner EL-Stelle.</strong>`;
-            } else if (wealth >= el.maxLimit * 0.8) {
-                bg = 'bg-orange-950/80 border-orange-700';
-                icon = '<i class="fa-solid fa-triangle-exclamation text-orange-400 text-2xl"></i>';
-                title = `EL: Vermögen nahe an der Schwelle – Veränderungen melden (${formatCHF(wealth)})`;
-                message = `Ab ${formatCHF(el.maxLimit)} fällt der EL-Anspruch ganz weg${p.elMinimum ? ', auch für die Krankenkassenprämie' : ''}. <strong>Melde Veränderungen deines Vermögens sofort der EL-Stelle</strong> (${examples}).`;
-            } else if (wealth > el.freeLimit && p.elMinimum) {
+            } else if (p.elMinimum) {
                 bg = 'bg-indigo-950/80 border-indigo-800';
                 icon = '<i class="fa-solid fa-circle-info text-indigo-400 text-2xl"></i>';
-                title = `EL-Mindestbetrag: Veränderungen melden (${formatCHF(wealth)})`;
-                message = `Du erhältst den Mindestbetrag der EL (v.a. die Krankenkassenprämie). Mehr Vermögen ändert diesen Betrag nicht direkt, kann aber dazu führen, dass der EL-Anspruch ganz wegfällt. Die Meldepflicht gilt weiterhin: <strong>Veränderungen deines Vermögens melden</strong> (${examples}).`;
+                title = 'EL: Zahlt deine Krankenkassenprämie (Mindestbetrag)';
+                message = `Dein übriges Einkommen reicht für den Rest, gekürzt wird dir nichts. Gut zu wissen: Steigt dein Vermögen deutlich (${examples}), kann der EL-Anspruch ganz wegfallen – je nach deiner Berechnung schon lange vor ${formatCHF(el.maxLimit)}. Solche Veränderungen deshalb der EL-Stelle melden.`;
             } else if (wealth > el.freeLimit) {
                 const yearly = (wealth - el.freeLimit) / el.rate;
                 bg = 'bg-amber-950/80 border-amber-700';
