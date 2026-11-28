@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/logo-mit-schriftzug.png" alt="Budgetkompass Schweiz" width="320"></p>
+
 # Budgetkompass Schweiz
 
 Eine einfache, werbefreie Budget-App für Menschen mit IV-Rente, Ergänzungsleistungen (EL) oder Sozialhilfe in der Schweiz – nutzbar aber für alle.
