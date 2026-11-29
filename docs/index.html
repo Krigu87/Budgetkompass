@@ -366,6 +366,8 @@
                             <li><strong>Vermögensverzehr:</strong> Vom Vermögen über dem Freibetrag wird pro Jahr <strong>1/15</strong> (IV- und Hinterlassenenrente) bzw. <strong>1/10</strong> (AHV-Altersrente) als Einnahme angerechnet. Im Heim können Kantone höhere Sätze festlegen.</li>
                             <li><strong>Krankheitskosten:</strong> Müssen innert <strong>15 Monaten</strong> nach Rechnungsstellung bei der EL-Stelle eingereicht werden, sonst verfällt der Anspruch (Art. 15 ELG). Einige Kantone nennen als Fristbeginn auch die Abrechnung der Krankenkasse – im Zweifel früh einreichen.</li>
                             <li><strong>Auch ohne jährliche EL:</strong> Wer wegen eines knapp zu hohen Einkommens keine monatliche EL erhält, kann unter Umständen trotzdem hohe Krankheitskosten vergütet bekommen (Art. 14 Abs. 6 ELG). Bei der EL-Stelle nachfragen.</li>
+                            <li><strong>Verschenken zählt trotzdem:</strong> Wer Vermögen verschenkt oder ohne gleichwertige Gegenleistung weggibt, dem rechnet die EL es weiterhin an – so, als hätte er es noch («Vermögensverzicht»). Seit 2021 gilt auch <strong>zu schnelles Ausgeben</strong> als Verzicht: mehr als 10 % des Vermögens pro Jahr, bei Vermögen bis CHF 100'000 mehr als CHF 10'000 pro Jahr – ausser es gibt einen wichtigen Grund (z.B. Lebensunterhalt, Krankheitskosten). Das gilt ab Beginn der IV-Rente, bei der AHV schon 10 Jahre vor Rentenbeginn (Art. 11a ELG).</li>
+                            <li><strong>Erben müssen zurückzahlen:</strong> Hinterlässt eine Person, die EL bezogen hat, mehr als CHF 40'000, müssen die Erben die seit 2021 bezogene EL aus dem Teil über CHF 40'000 zurückzahlen. Bei Ehepaaren erst nach dem Tod des zweiten Partners (Art. 16a ELG).</li>
                         </ul>
                     </div>
 
@@ -384,6 +386,7 @@
                     <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
                         <h4 class="font-bold text-emerald-400 flex items-center gap-1.5 text-xs"><i class="fa-solid fa-shield-halved"></i> Meldepflichten bei der EL</h4>
                         <p class="text-[11px] text-slate-400">Änderungen der persönlichen oder wirtschaftlichen Verhältnisse müssen der EL-Stelle sofort gemeldet werden (Art. 31 ATSG, Art. 24 ELV). Wer nicht meldet, muss zu viel bezogene Leistungen zurückzahlen.</p>
+                        <p class="text-[11px] text-slate-400"><strong class="text-slate-300">Ab welchem Betrag?</strong> Eine feste Grenze gibt es nicht – gemeldet werden muss jede «ins Gewicht fallende» Änderung. Normale Schwankungen auf dem Konto (Rente kommt, wird ausgegeben) musst du nicht melden, grössere Veränderungen schon. Als Orientierung erinnert dich die App, wenn sich dein Vermögen übers Monatsende um mehr als CHF 1'800 (IV) bzw. CHF 1'200 (AHV) verändert hat: Ab diesem Betrag würde sich deine EL um rund CHF 120 pro Jahr ändern.</p>
                         <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
                             <li><strong>Vermögen:</strong> Erbschaften, Schenkungen, Lottogewinne, Verkauf von Eigentum, Kapitalbezug aus Pensionskasse oder Säule 3a.</li>
                             <li><strong>Einkommen:</strong> Neue oder geänderte Erwerbseinkommen und Renten (auch vom Ehepartner, auch aus dem Ausland).</li>
@@ -939,7 +942,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.25';
+    const APP_VERSION = '3.26';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
