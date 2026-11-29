@@ -54,21 +54,21 @@
         /* Splash: startet genau wie der Android-Startbildschirm (rundes App-Symbol, Mitte),
            dann wächst das Symbol an seinen Platz und der Schriftzug blendet ein. */
         .splash-stage { width: min(288px, 80vw); aspect-ratio: 1 / 1; }
+        .logo-soft {
+            -webkit-mask-image: radial-gradient(circle closest-side, #000 82%, transparent 100%);
+                    mask-image: radial-gradient(circle closest-side, #000 82%, transparent 100%);
+        }
         .splash-logo {
-            opacity: 0; animation: splashLogoIn .5s ease-out .75s forwards;
+            /* startet so gross wie auf dem Android-Startbildschirm und wächst dann sanft */
+            animation: splashGrow .6s cubic-bezier(.4,0,.2,1) .1s both;
             /* weicher runder Rand, damit das quadratische Bild mit dem Hintergrund verschmilzt */
             -webkit-mask-image: radial-gradient(circle closest-side, #000 74%, transparent 92%);
                     mask-image: radial-gradient(circle closest-side, #000 74%, transparent 92%);
         }
-        /* Kreis des Symbols liegt exakt über dem Kreis im Logo (gemessen am Bild) */
-        .splash-icon { left: 10.9%; top: 6.3%; width: 78.2%; height: 78.2%;
-            animation: splashIconMove .7s cubic-bezier(.4,0,.2,1) .15s both, splashIconOut .25s linear 1.3s forwards; }
-        @keyframes splashIconMove { from { transform: translateY(5.9%) scale(.73); } to { transform: none; } }
-        @keyframes splashIconOut { to { opacity: 0; } }
-        @keyframes splashLogoIn { to { opacity: 1; } }
+        @keyframes splashGrow { from { transform: translateY(-1.2%) scale(.62); } to { transform: none; } }
         #splash { transition: opacity 0.45s ease; }
         #splash.splash-out { opacity: 0; pointer-events: none; }
-        @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; opacity: 1; } .splash-icon { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-24 md:pb-8">
@@ -83,7 +83,6 @@
     <div id="splash" onclick="hideSplash()" class="fixed inset-0 z-[200] flex items-center justify-center p-8" style="background:#0f2033">
         <div class="splash-stage relative">
             <img src="__SPLASH_DATA__" alt="Budgetkompass Schweiz" class="splash-logo absolute inset-0 w-full h-full rounded-3xl">
-            <img src="__SPLASHICON_DATA__" alt="" class="splash-icon absolute rounded-full">
         </div>
     </div>
     <script>
@@ -94,9 +93,8 @@
     <!-- ==================== LOCK SCREEN ==================== -->
     <div id="lockScreen" class="fixed inset-0 bg-slate-950 z-[100] hidden flex items-center justify-center p-4">
         <div class="max-w-xs w-full text-center space-y-5">
-            <img src="__LOGO_DATA__" alt="" class="w-20 h-20 mx-auto rounded-2xl shadow-lg">
+            <img src="__SPLASH_DATA__" alt="Budgetkompass Schweiz" class="logo-soft w-56 max-w-[70vw] mx-auto">
             <div>
-                <h1 class="font-bold text-lg text-white">Budgetkompass Schweiz</h1>
                 <p class="text-xs text-slate-400 mt-1">Deine Daten sind mit einer PIN verschlüsselt.</p>
             </div>
             <div id="bioUnlockWrap" class="hidden space-y-3">
@@ -930,7 +928,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.22';
+    const APP_VERSION = '3.23';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1115,7 +1113,7 @@
             transactions: [],
             recurring: [],
             medicalBills: [],
-            meta: { lastBackup: null }
+            meta: { lastBackup: null, heroAck: null }
         };
     }
 
@@ -1228,6 +1226,8 @@
         }
 
         s.meta.lastBackup = raw.meta && isValidDate(raw.meta.lastBackup) ? raw.meta.lastBackup : null;
+        const ack = raw.meta && raw.meta.heroAck;
+        s.meta.heroAck = ack && ['warn', 'danger'].includes(ack.level) && isValidDate(ack.date) ? { level: ack.level, date: ack.date } : null;
         return s;
     }
 
@@ -1714,6 +1714,12 @@
     let heroOpen = null;        // null = Standard (nur rote Meldung offen), true/false = vom Nutzer gewählt
     let heroDismissed = false;  // «Schliessen» gilt bis zum nächsten App-Start
     function toggleHero() { heroOpen = !heroIsOpen; renderHeroAlert(); }
+    function ackHero() {
+        state.meta.heroAck = { level: heroLastLevel, date: todayStr() };
+        saveState();
+        showToast('Gut gemacht! Die Meldung erscheint erst wieder, wenn sich deine Lage ändert.', 'success');
+    }
+    function unackHero() { state.meta.heroAck = null; heroOpen = true; heroDismissed = false; saveState(); }
     function dismissHero(ev) { if (ev) ev.stopPropagation(); heroDismissed = true; renderHeroAlert(); }
     let heroIsOpen = false;
     let heroLastLevel = null;   // wechselt die Ampelfarbe, wird die Meldung wieder gezeigt
@@ -1782,10 +1788,23 @@
             bg = 'bg-emerald-600/15 border-emerald-500/30';
             icon = icon.replace(/text-(indigo|emerald)-400/, 'text-emerald-400');
         }
+        // «Gemeldet»: gilt, bis sich die Ampelfarbe ändert (z.B. unter die Grenze und wieder darüber)
+        if (state.meta.heroAck && state.meta.heroAck.level !== level) { state.meta.heroAck = null; persist(); }
+        const acked = level !== 'ok' && state.meta.heroAck && state.meta.heroAck.level === level;
         if (heroLastLevel !== null && heroLastLevel !== level) { heroOpen = null; heroDismissed = false; }
         heroLastLevel = level;
         heroIsOpen = heroOpen === null ? level !== 'ok' : heroOpen;
         const show = activeTab === 'dashboard' && !heroDismissed;
+        if (acked) {
+            container.className = `mb-4 rounded-2xl border border-slate-800 bg-slate-900${show ? '' : ' hidden'}`;
+            container.innerHTML = `
+                <div class="flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] text-slate-300">
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                    <span class="flex-1 min-w-0">Vermögen gemeldet am ${formatDate(state.meta.heroAck.date)}. Die Meldung erscheint wieder, wenn sich die Lage ändert.</span>
+                    <button type="button" onclick="unackHero()" class="shrink-0 underline text-slate-400 hover:text-slate-200">Anzeigen</button>
+                </div>`;
+            return;
+        }
         container.className = `mb-4 rounded-2xl border shadow-xl relative overflow-hidden ${bg}${show ? '' : ' hidden'}`;
         icon = icon.replace('text-2xl', 'text-xl');
         container.innerHTML = `
@@ -1799,7 +1818,10 @@
                 </button>
                 <button type="button" onclick="dismissHero(event)" title="Schliessen (erscheint beim nächsten Start wieder)" class="shrink-0 -mr-1 -mt-1 p-1.5 text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            ${heroIsOpen ? `<p class="text-xs text-slate-300 leading-relaxed px-3.5 md:px-4 pb-3.5 md:pb-4 -mt-1 pl-[3.1rem] md:pl-[3.4rem]">${message}</p>` : ''}`;
+            ${heroIsOpen ? `<div class="px-3.5 md:px-4 pb-3.5 md:pb-4 -mt-1 pl-[3.1rem] md:pl-[3.4rem] space-y-2.5">
+                <p class="text-xs text-slate-300 leading-relaxed">${message}</p>
+                ${level !== 'ok' ? `<button type="button" onclick="ackHero()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1.5"></i>Ich habe es gemeldet</button>` : ''}
+            </div>` : ''}`;
     }
 
     function renderNotices() {
@@ -2050,6 +2072,7 @@
                     <div class="font-extrabold text-sm text-white">${formatCHF(m.amount)}</div>
                     <div class="flex items-center gap-1">
                         <button onclick="openMedicalModal('${esc(m.id)}')" class="text-slate-500 hover:text-slate-200 p-1" title="Bearbeiten"><i class="fa-solid fa-pen text-xs"></i></button>
+                        ${m.status === 'refunded' ? `<button onclick="quickDeleteBill('${esc(m.id)}')" class="text-slate-500 hover:text-rose-400 p-1" title="Beleg löschen"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
                     </div>
                 </div>
             </div>`;
@@ -2455,15 +2478,37 @@
         showToast(msg ? `Gespeichert – ${msg}` : (dlInfo && dlInfo.left >= 0 ? `Beleg gespeichert. Einreichen bis ${formatDate(dlInfo.deadline)}.` : 'Beleg gespeichert.'), 'success');
     }
 
+    // Beleg entfernen. Bei vergüteten Belegen bleiben die Buchungen (bezahlt/vergütet) im Verlauf,
+    // denn das Geld ist wirklich geflossen – sonst würde sich der Kontostand verändern.
+    function removeBill(bill, keepBookings) {
+        if (keepBookings) {
+            state.transactions.forEach(t => { if (t.refId === bill.id && t.source.startsWith('medical')) { t.source = 'manual'; t.refId = null; } });
+        } else {
+            state.transactions = state.transactions.filter(t => !(t.refId === bill.id && t.source.startsWith('medical')));
+        }
+        state.medicalBills = state.medicalBills.filter(m => m.id !== bill.id);
+    }
+    async function quickDeleteBill(id) {
+        const bill = state.medicalBills.find(x => x.id === id);
+        if (!bill) return;
+        const ok = await showConfirm('Beleg wirklich löschen?', `«${bill.name}» wird aus der Liste entfernt. Die Buchungen (bezahlt und vergütet) bleiben im Verlauf, damit dein Kontostand stimmt.`, 'Löschen', true);
+        if (!ok) return;
+        removeBill(bill, true);
+        saveState();
+        showToast('Beleg gelöscht.');
+    }
+
     async function deleteMedicalFromModal() {
         const id = document.getElementById('medId').value;
         const bill = state.medicalBills.find(x => x.id === id);
         if (!bill) return;
+        const done = bill.status === 'refunded';
         const linked = state.transactions.filter(t => t.refId === bill.id && t.source.startsWith('medical'));
-        const ok = await showConfirm('Beleg löschen?', `«${bill.name}» wird gelöscht${linked.length ? ', zusammen mit den dazugehörigen Buchungen (Rückerstattung/Zahlung)' : ''}.`, 'Löschen', true);
+        const ok = await showConfirm('Beleg wirklich löschen?', done
+            ? `«${bill.name}» wird aus der Liste entfernt. Die Buchungen (bezahlt und vergütet) bleiben im Verlauf, damit dein Kontostand stimmt.`
+            : `«${bill.name}» wird gelöscht${linked.length ? ', zusammen mit der dazugehörigen Ausgabe im Verlauf' : ''}.`, 'Löschen', true);
         if (!ok) return;
-        state.medicalBills = state.medicalBills.filter(m => m.id !== id);
-        state.transactions = state.transactions.filter(t => !(t.refId === bill.id && t.source.startsWith('medical')));
+        removeBill(bill, done);
         closeModal('medModal');
         saveState();
         showToast('Beleg gelöscht.');
@@ -2944,7 +2989,7 @@
         init();
         if (prefs.legalAccepted !== LEGAL_VERSION) openLegal(true);
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(hideSplash, reduced ? 400 : 2100);
+        setTimeout(hideSplash, reduced ? 1200 : 2600);
     });
 
     // Offline support when served from the web (https). Not used when opened as a local file.
