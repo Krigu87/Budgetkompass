@@ -51,6 +51,11 @@ const splashImg = 'data:image/jpeg;base64,' + require('child_process').execSync(
     `python3 -I -c "import sys,io;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB').resize((640,640),Image.LANCZOS);b=io.BytesIO();im.save(b,'JPEG',quality=85,optimize=True);sys.stdout.buffer.write(b.getvalue())" ${JSON.stringify(path.join(root, 'branding', 'logo-mit-schriftzug.png'))}`
 ).toString('base64');
 html = html.split('__SPLASH_DATA__').join(splashImg);
+// Round app symbol for the start of the splash animation (same picture Android shows first)
+const splashIcon = 'data:image/jpeg;base64,' + require('child_process').execSync(
+    `python3 -I -c "import sys,io;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB').resize((360,360),Image.LANCZOS);b=io.BytesIO();im.save(b,'JPEG',quality=88,optimize=True);sys.stdout.buffer.write(b.getvalue())" ${JSON.stringify(path.join(root, 'src', 'pwa', 'icon-source.png'))}`
+).toString('base64');
+html = html.split('__SPLASHICON_DATA__').join(splashIcon);
 html = html.replace('/*__TAILWIND_CSS__*/', () => tailwindCss)
            .replace('/*__FONTAWESOME_CSS__*/', () => faCss)
            .replace('/*__CHARTJS__*/', () => chartJs);
@@ -81,5 +86,10 @@ fs.writeFileSync(path.join(docs, '.nojekyll'), '');
 // PNG icons for iPhone / Android home screen, scaled from src/pwa/icon-source.png (1024x1024)
 for (const size of [180, 192, 512]) {
     execSync(`python3 -I -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((int(sys.argv[3]),)*2,Image.LANCZOS).save(sys.argv[2],optimize=True)" ${JSON.stringify(path.join(pwa, 'icon-source.png'))} ${JSON.stringify(path.join(docs, `icon-${size}.png`))} ${size}`);
+}
+// Maskable icons (Android launcher + system start screen): emblem with margin, so the
+// circular crop of Android does not cut the outer ring of the compass.
+for (const size of [192, 512]) {
+    execSync(`python3 -I -c "import sys;from PIL import Image;src=Image.open(sys.argv[1]).convert('RGB');n=int(sys.argv[3]);bg=src.getpixel((8,8));c=Image.new('RGB',(n,n),bg);k=int(n*0.64/0.937);e=src.resize((k,k),Image.LANCZOS);c.paste(e,((n-k)//2,(n-k)//2));c.save(sys.argv[2],optimize=True)" ${JSON.stringify(path.join(pwa, 'icon-source.png'))} ${JSON.stringify(path.join(docs, `icon-maskable-${size}.png`))} ${size}`);
 }
 console.log(`Built website in ${docs} (build ${buildId})`);
