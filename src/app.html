@@ -613,14 +613,14 @@
                 <p id="medDeadlineHint" class="hidden text-[11px] text-amber-300 -mt-1"></p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medCategory">Kategorie</label>
+                        <label class="block text-xs text-slate-300 font-medium mb-1" for="medCategory">Rechnung von</label>
                         <select id="medCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                            <option value="Selbstbehalt/Franchise">Selbstbehalt / Franchise</option>
+                            <option value="Arzt">Arzt / Ärztin</option>
+                            <option value="Apotheke">Apotheke / Medikamente</option>
+                            <option value="Spital">Spital</option>
+                            <option value="Therapie">Therapie (z.B. Physio)</option>
                             <option value="Zahnarzt">Zahnarzt</option>
-                            <option value="Medikamente">Medikamente / Apotheke</option>
-                            <option value="Brille/Sehhilfe">Brille / Sehhilfe</option>
-                            <option value="Transport/Spital">Transport / Spital</option>
-                            <option value="Hilfsmittel">Hilfsmittel</option>
+                            <option value="Brille/Hilfsmittel">Brille / Hilfsmittel</option>
                             <option value="Sonstiges">Sonstiges</option>
                         </select>
                     </div>
@@ -924,7 +924,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.20';
+    const APP_VERSION = '3.21';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -968,7 +968,7 @@
 
     const CATEGORIES = {
         expense: ['Lebensmittel', 'Wohnen', 'Krankenkasse', 'Gesundheit', 'Transport', 'Telefon & Internet', 'Abonnements', 'Versicherungen', 'Kleidung', 'Freizeit', 'Haushalt', 'Steuern', 'Sonstiges'],
-        income: ['Rente', 'Ergänzungsleistungen', 'Sozialhilfe', 'Lohn', 'Rückerstattung', 'Prämienverbilligung', 'Geschenk', 'Verkauf', 'Sonstiges']
+        income: ['Rente', 'Ergänzungsleistungen', 'Sozialhilfe', 'Lohn', 'Prämienverbilligung', 'Geschenk', 'Verkauf', 'Sonstiges']
     };
 
     const STATUS_LABELS = {
@@ -2013,8 +2013,8 @@
             submitted: `<span class="bg-indigo-950 text-indigo-300 border border-indigo-800"><i class="fa-solid fa-paper-plane mr-1"></i>Eingereicht (${where})</span>`,
             refunded: `<span class="bg-emerald-950 text-emerald-400 border border-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>${L.refunded}</span>`
         };
-        const order = { pending: 0, submitted: 1, refunded: 2 };
-        const sorted = [...bills].sort((a, b) => order[a.status] - order[b.status] || b.date.localeCompare(a.date));
+        // Feste Reihenfolge (neueste zuerst) – ein Beleg springt beim Status-Wechsel nicht weg
+        const sorted = [...bills].sort((a, b) => b.date.localeCompare(a.date) || (a.id < b.id ? 1 : -1));
         container.innerHTML = sorted.map(m => {
             const dl = getDeadlineInfo(m);
             let dlHtml = '';
@@ -2235,6 +2235,7 @@
         document.getElementById('txType').value = type;
         document.getElementById('txModalTitle').textContent = tx ? (type === 'expense' ? 'Ausgabe bearbeiten' : 'Einnahme bearbeiten') : (type === 'expense' ? 'Neue Ausgabe' : 'Neue Einnahme');
         document.getElementById('txDesc').value = tx ? tx.desc : '';
+        document.getElementById('txDesc').placeholder = type === 'income' ? 'z.B. Verkauf auf Tutti, Geschenk, Nebenjob' : 'z.B. Coop Einkauf, Apotheke, Coiffeur';
         document.getElementById('txAmount').value = tx ? tx.amount : '';
         document.getElementById('txDate').value = tx ? tx.date : todayStr();
         const catSelect = document.getElementById('txCategory');
@@ -2394,7 +2395,13 @@
         setTimeout(updateMedDeadlineHint, 0);
         document.getElementById('medAmount').value = m ? m.amount : '';
         document.getElementById('medDate').value = m ? m.date : todayStr();
-        document.getElementById('medCategory').value = m ? m.category : 'Selbstbehalt/Franchise';
+        const medCat = document.getElementById('medCategory');
+        medCat.querySelectorAll('option[data-legacy]').forEach(o => o.remove());
+        if (m && ![...medCat.options].some(o => o.value === m.category)) {
+            // ältere Kategorie (z.B. «Selbstbehalt/Franchise») weiterhin anzeigen
+            const o = document.createElement('option'); o.value = m.category; o.textContent = m.category; o.dataset.legacy = '1'; medCat.appendChild(o);
+        }
+        medCat.value = m ? m.category : 'Arzt';
         document.getElementById('medStatus').value = m ? m.status : 'pending';
         document.getElementById('medRefundAmount').value = m && m.refundAmount !== null ? m.refundAmount : '';
         document.getElementById('medDeleteBtn').classList.toggle('hidden', !m);
