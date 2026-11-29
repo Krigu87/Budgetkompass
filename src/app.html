@@ -928,7 +928,7 @@
         document.documentElement.classList.toggle('high-contrast', !!prefs.highContrast);
     }
     function setPref(key, val) { prefs[key] = !!val; lsSet(STORAGE_PREFS, JSON.stringify(prefs)); applyDisplayPrefs(); renderPrefs(); if (state && activeTab === 'analytics') renderAnalyticsCharts(); }
-    const APP_VERSION = '3.23';
+    const APP_VERSION = '3.24';
     const STORAGE_PLAIN = 'budgetpilot_ch_state';
     const STORAGE_SECURE = 'budgetpilot_ch_secure';
     const STATE_VERSION = 3;
@@ -1227,7 +1227,8 @@
 
         s.meta.lastBackup = raw.meta && isValidDate(raw.meta.lastBackup) ? raw.meta.lastBackup : null;
         const ack = raw.meta && raw.meta.heroAck;
-        s.meta.heroAck = ack && ['warn', 'danger'].includes(ack.level) && isValidDate(ack.date) ? { level: ack.level, date: ack.date } : null;
+        s.meta.heroAck = ack && ['warn', 'danger'].includes(ack.level) && isValidDate(ack.date)
+            ? { level: ack.level, date: ack.date, wealth: Number.isFinite(Number(ack.wealth)) ? round2(Number(ack.wealth)) : null } : null;
         return s;
     }
 
@@ -1369,6 +1370,21 @@
         if (!since || t.date > since) return true;
         if (t.date === since) return t.source !== 'recurring' && (t.createdAt || 0) > (state.profile.balanceSetAt || 0);
         return false;
+    }
+
+    // Kontostand am Ende eines Tages (nur Buchungen bis zu diesem Datum)
+    function getBalanceAt(dateStr) {
+        let sum = state.profile.balance || 0;
+        for (const t of state.transactions) {
+            if (t.date <= dateStr && isCountedInBalance(t)) sum += t.type === 'income' ? t.amount : -t.amount;
+        }
+        return round2(sum);
+    }
+    // Vermögen «Stand Ende letzter Monat»: ohne die normale Schwankung innerhalb des Monats
+    // (Rente/Lohn kommt am Anfang, wird über den Monat ausgegeben)
+    function getMonthEndWealth() {
+        const prev = addMonths(monthKey(todayStr()), -1);
+        return getBalanceAt(`${prev}-${pad2(daysInMonth(prev))}`);
     }
 
     // Current balance = balance the user entered + all bookings counted since then
@@ -1715,7 +1731,7 @@
     let heroDismissed = false;  // «Schliessen» gilt bis zum nächsten App-Start
     function toggleHero() { heroOpen = !heroIsOpen; renderHeroAlert(); }
     function ackHero() {
-        state.meta.heroAck = { level: heroLastLevel, date: todayStr() };
+        state.meta.heroAck = { level: heroLastLevel, date: todayStr(), wealth: getMonthEndWealth() };
         saveState();
         showToast('Gut gemacht! Die Meldung erscheint erst wieder, wenn sich deine Lage ändert.', 'success');
     }
@@ -1788,8 +1804,20 @@
             bg = 'bg-emerald-600/15 border-emerald-500/30';
             icon = icon.replace(/text-(indigo|emerald)-400/, 'text-emerald-400');
         }
-        // «Gemeldet»: gilt, bis sich die Ampelfarbe ändert (z.B. unter die Grenze und wieder darüber)
+        // «Gemeldet»: gilt, bis sich die Ampelfarbe ändert (z.B. unter die Grenze und wieder darüber).
+        // Bei EL zusätzlich: bis sich das Vermögen seit der Meldung so stark verändert, dass sich die EL
+        // um mehr als CHF 120 pro Jahr ändern würde (1/15 bzw. 1/10 -> CHF 1'800 bzw. 1'200).
+        let ackChangeText = '';
         if (state.meta.heroAck && state.meta.heroAck.level !== level) { state.meta.heroAck = null; persist(); }
+        if (state.meta.heroAck && isELStatus(p.status) && typeof state.meta.heroAck.wealth === 'number') {
+            const limit = 120 * getELLimits().rate;
+            const diff = round2(getMonthEndWealth() - state.meta.heroAck.wealth);
+            if (Math.abs(diff) >= limit) {
+                ackChangeText = `<strong>Seit deiner letzten Meldung (${formatDate(state.meta.heroAck.date)}) hat sich dein Vermögen (Stand Monatsende) um ${diff > 0 ? '+' : ''}${formatCHF(diff)} verändert.</strong> `;
+                state.meta.heroAck = null; persist();
+                heroOpen = true; heroDismissed = false;
+            }
+        }
         const acked = level !== 'ok' && state.meta.heroAck && state.meta.heroAck.level === level;
         if (heroLastLevel !== null && heroLastLevel !== level) { heroOpen = null; heroDismissed = false; }
         heroLastLevel = level;
@@ -1800,7 +1828,7 @@
             container.innerHTML = `
                 <div class="flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] text-slate-300">
                     <i class="fa-solid fa-circle-check text-emerald-400"></i>
-                    <span class="flex-1 min-w-0">Vermögen gemeldet am ${formatDate(state.meta.heroAck.date)}. Die Meldung erscheint wieder, wenn sich die Lage ändert.</span>
+                    <span class="flex-1 min-w-0">Vermögen gemeldet am ${formatDate(state.meta.heroAck.date)}. Die Meldung erscheint wieder, wenn sich die Lage ändert${isELStatus(p.status) ? ` oder dein Vermögen (Stand Monatsende) um mehr als ${formatCHF(120 * getELLimits().rate)} steigt oder sinkt` : ''}.</span>
                     <button type="button" onclick="unackHero()" class="shrink-0 underline text-slate-400 hover:text-slate-200">Anzeigen</button>
                 </div>`;
             return;
@@ -1819,7 +1847,7 @@
                 <button type="button" onclick="dismissHero(event)" title="Schliessen (erscheint beim nächsten Start wieder)" class="shrink-0 -mr-1 -mt-1 p-1.5 text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
             ${heroIsOpen ? `<div class="px-3.5 md:px-4 pb-3.5 md:pb-4 -mt-1 pl-[3.1rem] md:pl-[3.4rem] space-y-2.5">
-                <p class="text-xs text-slate-300 leading-relaxed">${message}</p>
+                <p class="text-xs text-slate-300 leading-relaxed">${ackChangeText}${message}</p>
                 ${level !== 'ok' ? `<button type="button" onclick="ackHero()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1.5"></i>Ich habe es gemeldet</button>` : ''}
             </div>` : ''}`;
     }
